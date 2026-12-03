@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RI:LAB — Radioisotope Learning & Assessment Base</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            rose: {
+              50: '#FFF1F2',
+              100: '#FFE4E6',
+              200: '#FECDD3',
+              300: '#FDA4AF',
+              400: '#FB7185',
+              500: '#F43F5E',
+              600: '#E11D48',
+              700: '#BE123C',
+              800: '#9F1239',
+              900: '#881337',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FFF8F9;
+      color: #1F1216;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-header {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .hero-rose-gradient {
+      background: linear-gradient(135deg, #881337 0%, #BE123C 46%, #F43F5E 100%);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .fade-in {
+      animation: fadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-rose-200 selection:text-rose-900">
+
+  <!-- 상단 글래스모피즘 헤더 -->
+  <header class="glass-header border-b border-rose-200/80 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 pt-3.5 pb-2">
+      <div class="flex items-center justify-between gap-3">
+        <!-- RI:LAB 브랜드 로고 -->
+        <div class="flex items-center gap-3 cursor-pointer group" onclick="switchTab('home')">
+          <div class="flex items-center">
+            <span class="text-2xl sm:text-[26px] font-black tracking-tight text-[#1F1216] italic">RI</span>
+            <span class="text-2xl sm:text-[26px] font-black text-rose-600 mx-0.5">:</span>
+            <span class="text-2xl sm:text-[26px] font-black tracking-tight text-rose-600 italic group-hover:text-rose-700 transition-colors">LAB</span>
+          </div>
+          <div class="hidden sm:block border-l border-rose-200 pl-3 leading-tight">
+            <p class="text-[11px] font-bold text-[#1F1216]">방사성동위원소 합격 연구소</p>
+            <p class="text-[10px] font-semibold text-rose-500 tracking-wide">Radioisotope Learning &amp; Assessment Base</p>
+          </div>
+        </div>
+
+        <!-- 연구원 A / 연구원 B 전환 필 -->
+        <div class="flex items-center gap-1 bg-rose-50 p-1 rounded-full border border-rose-200">
+          <button id="userBtnA" onclick="setActiveUser('연구원 A')" class="px-3 py-1 rounded-full text-xs font-bold transition-all bg-rose-600 text-white shadow-sm">
+            연구원 A
+          </button>
+          <button id="userBtnB" onclick="setActiveUser('연구원 B')" class="px-3 py-1 rounded-full text-xs font-semibold transition-all text-rose-800 hover:bg-rose-100/70">
+            연구원 B
+          </button>
+        </div>
+      </div>
+
+      <!-- 상태 배지 바 -->
+      <div class="mt-2.5 flex items-center justify-between flex-wrap gap-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+          <span>Radioisotope Learning &amp; Assessment Base · CBT 문제은행</span>
+        </span>
+        <span class="text-[11px] text-slate-500">접속 연구원: <strong id="currentUserLabel" class="text-rose-700 font-bold">연구원 A</strong></span>
+      </div>
+    </div>
+
+    <!-- 가로 스크롤 내비게이션 탭 -->
+    <nav class="max-w-4xl mx-auto px-2 overflow-x-auto no-scrollbar border-t border-rose-100">
+      <div class="flex items-center min-w-max">
+        <button onclick="switchTab('home')" id="tab-home" class="nav-tab px-4 py-3 text-sm font-bold border-b-2 border-rose-600 text-rose-600 transition-colors">
+          홈
+        </button>
+        <button onclick="switchTab('archive')" id="tab-archive" class="nav-tab px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-rose-600 transition-colors flex items-center gap-1.5">
+          <span>학습내역</span>
+          <span id="navArchiveCount" class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">8</span>
+        </button>
+        <button onclick="switchTab('exam')" id="tab-exam" class="nav-tab px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-rose-600 transition-colors">
+          모의고사 출제
+        </button>
+        <button onclick="switchTab('deploy')" id="tab-deploy" class="nav-tab px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-rose-600 transition-colors">
+          연동 및 배포
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 메인 콘텐츠 컨테이너 -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6">
+
+    <!-- 플로팅 토스트 알림 -->
+    <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none">
+      <div class="bg-[#1F1216]/95 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-xl border border-rose-500/40 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+        <span id="toastMsg">알림</span>
+      </div>
+    </div>
+
+    <!-- ==================== 1. 홈 대시보드 ==================== -->
+    <section id="view-home" class="view-section fade-in space-y-5">
+      <!-- 로즈 그라데이션 에디토리얼 히어로 배너 -->
+      <div class="hero-rose-gradient rounded-3xl p-6 sm:p-8 text-white shadow-lg shadow-rose-900/15 relative overflow-hidden">
+        <div class="relative z-10 space-y-3">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-[11px] font-bold tracking-wider uppercase text-rose-100">
+            Radioisotope Learning &amp; Assessment Base
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-black leading-tight tracking-tight">
+            RI:LAB — 방사성동위원소취급자일반면허 학습 &amp; 모의고사 아카이브
+          </h1>
+          <p class="text-xs sm:text-sm text-rose-100/95 max-w-xl leading-relaxed">
+            AI 학습내역 원스톱 정리 · 클릭 즉시 CBT 문제 풀이 · 수치 및 지문 응용 변형 모의고사.<br class="hidden sm:inline" />
+            학습내역 게시물을 클릭하면 바로 실전 4지선다 문제 풀이 화면이 열립니다.
+          </p>
+          <div class="pt-2 flex flex-wrap gap-2.5">
+            <button onclick="openArchiveWithComposer()" class="bg-white text-rose-700 hover:bg-rose-50 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-1.5">
+              <span>+ 학습내역 등록하기</span>
+            </button>
+            <button onclick="switchTab('archive')" class="bg-rose-950/35 hover:bg-rose-950/55 text-white border border-white/25 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition">
+              학습내역 문제 풀기 &rarr;
+            </button>
+            <button onclick="switchTab('exam')" class="bg-rose-950/35 hover:bg-rose-950/55 text-white border border-white/25 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition">
+              실전 모의고사 출제 &rarr;
+            </button>
+          </div>
+        </div>
+        <!-- 장식 원자 궤도 SVG -->
+        <svg class="w-48 h-48 text-white/10 absolute -right-6 -bottom-8 pointer-events-none" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="60" cy="60" r="8" fill="currentColor"/>
+          <ellipse cx="60" cy="60" rx="50" ry="18" transform="rotate(30 60 60)"/>
+          <ellipse cx="60" cy="60" rx="50" ry="18" transform="rotate(90 60 60)"/>
+          <ellipse cx="60" cy="60" rx="50" ry="18" transform="rotate(150 60 60)"/>
+        </svg>
+      </div>
+
+      <!-- 2x2 KPI 요약 카드 -->
+      <div class="grid grid-cols-2 gap-3.5 sm:gap-4">
+        <div onclick="switchTab('archive')" class="bg-white p-4 sm:p-5 rounded-2xl border border-rose-200 shadow-sm hover:border-rose-400 cursor-pointer transition">
+          <p class="text-xs font-semibold text-slate-500">누적 학습내역</p>
+          <p id="kpiTotalPosts" class="text-3xl font-black text-rose-600 mt-1">8</p>
+          <p class="text-[11px] text-slate-400 mt-1">클릭하여 문제 목록 열기</p>
+        </div>
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-rose-200 shadow-sm hover:border-rose-300 transition">
+          <p class="text-xs font-semibold text-slate-500">응용 변형 풀</p>
+          <p id="kpiAppliedPool" class="text-3xl font-black text-rose-800 mt-1">8</p>
+          <p class="text-[11px] text-slate-400 mt-1">수치 재계산 · 지문 역전 문항</p>
+        </div>
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-rose-200 shadow-sm hover:border-rose-300 transition">
+          <p class="text-xs font-semibold text-slate-500">과목별 커버리지</p>
+          <p class="text-lg sm:text-xl font-black text-[#1F1216] mt-1.5">4과목 전 범위</p>
+          <p id="kpiAuthorSplit" class="text-[11px] text-rose-500 font-semibold mt-1">연구원 A: 4 · 연구원 B: 4</p>
+        </div>
+        <div onclick="goToStarredArchive()" class="bg-white p-4 sm:p-5 rounded-2xl border border-rose-200 shadow-sm hover:border-rose-400 cursor-pointer transition">
+          <p class="text-xs font-semibold text-slate-500">오답 복습 필요</p>
+          <p id="kpiStarredCount" class="text-3xl font-black text-rose-500 mt-1">2</p>
+          <p class="text-[11px] text-rose-600 font-semibold mt-1">클릭하여 집중 복습 &rarr;</p>
+        </div>
+      </div>
+
+      <!-- 4과목 분포 막대 카드 -->
+      <div class="bg-white rounded-2xl border border-rose-200 p-5 shadow-sm space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-[#1F1216]">과목별 학습 아카이브 현황</h2>
+          <button onclick="switchTab('archive')" class="text-xs font-bold text-rose-600 hover:underline">전체 목록 보기 &rarr;</button>
+        </div>
+        <div id="homeSubjectGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- 최근 등록된 학습내역 (클릭 시 바로 문제 풀이 모달 오픈) -->
+      <div class="bg-white rounded-2xl border border-rose-200 p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-[#1F1216]">최근 학습내역 (클릭 시 즉시 문제 풀이)</h2>
+          <span class="text-[11px] text-rose-500 font-semibold">CBT 뷰어 연동</span>
+        </div>
+        <div id="homeRecentPosts" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 학습내역 (AI 생성기 + 컴팩트 카드 리스트) ==================== -->
+    <section id="view-archive" class="view-section hidden fade-in space-y-5">
+
+      <!-- 접이식 AI 학습내역 원스톱 게시물 생성기 -->
+      <div class="bg-white rounded-3xl border-2 border-rose-200 shadow-md shadow-rose-100/50 overflow-hidden">
+        <div onclick="toggleComposerBody()" class="px-5 py-4 bg-gradient-to-r from-rose-50 via-pink-50 to-white flex items-center justify-between cursor-pointer select-none border-b border-rose-100">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center text-sm font-black shadow-sm">&#10024;</span>
+            <div>
+              <h2 class="text-sm sm:text-base font-black text-[#1F1216]">AI 학습내역 원스톱 게시물 생성기</h2>
+              <p class="text-[11px] text-rose-700 font-medium">AI와 학습한 노트를 붙여넣으면 요약 + 확인 문제 + 응용 변형 문제가 생성되고 즉시 열립니다.</p>
+            </div>
+          </div>
+          <button type="button" id="composerToggleIcon" class="px-3 py-1 rounded-full bg-white border border-rose-200 text-xs font-bold text-rose-600 shadow-sm">
+            접기 &#9652;
+          </button>
+        </div>
+
+        <div id="composerBody" class="p-5 space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="inline-flex bg-rose-50 p-1 rounded-xl border border-rose-200/70">
+              <button type="button" id="subModeTextBtn" onclick="switchComposerMode('text')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-700 shadow-sm transition">
+                AI 학습 노트 붙여넣기
+              </button>
+              <button type="button" id="subModeJsonBtn" onclick="switchComposerMode('json')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-700 transition">
+                JSON 일괄 가져오기
+              </button>
+            </div>
+            <span class="text-xs font-semibold text-slate-500">작성자: <strong id="composerAuthorLabel" class="text-rose-600">연구원 A</strong></span>
+          </div>
+
+          <!-- 모드 A: AI 학습 노트 텍스트 입력 -->
+          <div id="composerTextMode" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">과목 분류</label>
+                <select id="postSubjectSelect" class="w-full p-2.5 text-xs sm:text-sm bg-rose-50/40 border border-rose-200 rounded-xl font-semibold text-[#1F1216] focus:outline-none focus:border-rose-500">
+                  <option value="1. 원자력 기초이론">1. 원자력 기초이론</option>
+                  <option value="2. 방사선 취급기술">2. 방사선 취급기술</option>
+                  <option value="3. 방사선 장해방어">3. 방사선 장해방어</option>
+                  <option value="4. 원자력 관계법령">4. 원자력 관계법령</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">난이도 설정</label>
+                <select id="postDifficultySelect" class="w-full p-2.5 text-xs sm:text-sm bg-rose-50/40 border border-rose-200 rounded-xl font-semibold text-[#1F1216] focus:outline-none focus:border-rose-500">
+                  <option value="기본">기본 (핵심 개념 · 법령)</option>
+                  <option value="중급" selected>중급 (표준 기출 계산)</option>
+                  <option value="심화">심화 (복합 조건 · 함정 지문)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-bold text-slate-700">AI 대화 및 학습 노트 원문</label>
+                <button type="button" onclick="fillSampleAiLog()" class="text-xs font-bold text-rose-600 hover:text-rose-800 underline">
+                  샘플 학습 노트 불러오기
+                </button>
+              </div>
+              <textarea id="rawStudyInput" rows="4" placeholder="Gemini나 ChatGPT에서 학습한 내용을 복사해서 붙여넣으세요.&#10;예: '점선원으로부터 거리 r 지점의 선량률은 거리의 제곱에 반비례한다(거리역자승법칙: D₂ = D₁ × (r₁/r₂)²)...'" class="w-full p-3.5 text-xs sm:text-sm bg-rose-50/30 border border-rose-200 rounded-2xl focus:outline-none focus:border-rose-500 leading-relaxed"></textarea>
+            </div>
+
+            <button type="button" id="generatePostBtn" onclick="createPostFromAiLog()" class="w-full py-3.5 bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-extrabold text-sm rounded-2xl shadow-md shadow-rose-600/20 transition flex items-center justify-center gap-2">
+              <span>자동 정리 및 게시물 생성</span>
+            </button>
+          </div>
+
+          <!-- 모드 B: JSON 일괄 가져오기 -->
+          <div id="composerJsonMode" class="hidden space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700">구조화된 JSON 배열 붙여넣기</span>
+              <button type="button" onclick="fillSampleJsonImport()" class="text-xs font-bold text-rose-600 underline">샘플 JSON 채우기</button>
+            </div>
+            <textarea id="jsonImportInput" rows="5" placeholder='[{"subject":"1. 원자력 기초이론","difficulty":"중급","title":"...","summary":["..."],"baseQuiz":{...},"appliedQuiz":{...}}]' class="w-full p-3 font-mono text-xs bg-[#1F1216] text-rose-200 rounded-2xl focus:outline-none"></textarea>
+            <button type="button" onclick="importJsonPosts()" class="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm rounded-xl transition">
+              JSON 게시물 일괄 등록하기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 과목 필터 + 오답/중요 필터 + 검색 바 -->
+      <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="setSubjectFilter('전체')" id="filter-subj-전체" class="subj-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-600 text-white shrink-0 transition">전체</button>
+          <button onclick="setSubjectFilter('1. 원자력 기초이론')" id="filter-subj-1. 원자력 기초이론" class="subj-filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 hover:bg-rose-100 shrink-0 transition">원자력 기초이론</button>
+          <button onclick="setSubjectFilter('2. 방사선 취급기술')" id="filter-subj-2. 방사선 취급기술" class="subj-filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 hover:bg-rose-100 shrink-0 transition">방사선 취급기술</button>
+          <button onclick="setSubjectFilter('3. 방사선 장해방어')" id="filter-subj-3. 방사선 장해방어" class="subj-filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 hover:bg-rose-100 shrink-0 transition">방사선 장해방어</button>
+          <button onclick="setSubjectFilter('4. 원자력 관계법령')" id="filter-subj-4. 원자력 관계법령" class="subj-filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 hover:bg-rose-100 shrink-0 transition">원자력 관계법령</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <input type="text" id="archiveSearchInput" oninput="renderArchiveFeed()" placeholder="핵종(¹³¹I, ⁶⁰Co), 반감기, 선량한도, 불감시간, 법령 키워드 검색..." class="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-rose-50/40 border border-rose-200 rounded-xl focus:outline-none focus:border-rose-500" />
+            <svg class="w-4 h-4 text-rose-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <button onclick="toggleStarFilter()" id="starFilterBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition shrink-0">
+            &#9733; 오답/중요만
+          </button>
+        </div>
+      </div>
+
+      <!-- 컴팩트 학습내역 게시물 리스트 (클릭 시 문제 풀이 모달 오픈) -->
+      <div id="archiveFeedContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== 3. 모의고사 출제 ==================== -->
+    <section id="view-exam" class="view-section hidden fade-in space-y-5">
+      <div id="examBuilderPanel" class="bg-white rounded-3xl border border-rose-200 p-5 sm:p-6 shadow-sm space-y-5">
+        <div>
+          <span class="text-[11px] font-bold text-rose-600 uppercase tracking-wider">CUSTOM CBT ASSESSMENT</span>
+          <h2 class="text-lg sm:text-xl font-black text-[#1F1216] mt-0.5">맞춤형 실전 모의고사 출제기</h2>
+          <p class="text-xs text-slate-500 mt-1">누적된 학습내역 문제들을 조합해 기존 원문 그대로 또는 수치·지문 응용 변형 시험지를 생성합니다.</p>
+        </div>
+
+        <!-- 1. 출제 범위 선택 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-[#1F1216]">1. 출제 과목 선택</label>
+            <button type="button" onclick="selectAllExamSubjects()" class="text-[11px] font-bold text-rose-600 hover:underline">전 과목 통합 선택</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-rose-200 bg-rose-50/30 has-[:checked]:bg-rose-50 has-[:checked]:border-rose-500 cursor-pointer text-xs font-bold text-[#1F1216]">
+              <input type="checkbox" name="examSubjectCheck" value="1. 원자력 기초이론" checked class="accent-rose-600 w-4 h-4 rounded" />
+              <span>1. 원자력 기초이론</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-rose-200 bg-rose-50/30 has-[:checked]:bg-rose-50 has-[:checked]:border-rose-500 cursor-pointer text-xs font-bold text-[#1F1216]">
+              <input type="checkbox" name="examSubjectCheck" value="2. 방사선 취급기술" checked class="accent-rose-600 w-4 h-4 rounded" />
+              <span>2. 방사선 취급기술</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-rose-200 bg-rose-50/30 has-[:checked]:bg-rose-50 has-[:checked]:border-rose-500 cursor-pointer text-xs font-bold text-[#1F1216]">
+              <input type="checkbox" name="examSubjectCheck" value="3. 방사선 장해방어" checked class="accent-rose-600 w-4 h-4 rounded" />
+              <span>3. 방사선 장해방어</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-rose-200 bg-rose-50/30 has-[:checked]:bg-rose-50 has-[:checked]:border-rose-500 cursor-pointer text-xs font-bold text-[#1F1216]">
+              <input type="checkbox" name="examSubjectCheck" value="4. 원자력 관계법령" checked class="accent-rose-600 w-4 h-4 rounded" />
+              <span>4. 원자력 관계법령</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 2. 문제 가공 모드 -->
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-[#1F1216]">2. 문제 가공 방식</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="flex flex-col p-3.5 rounded-2xl border-2 border-slate-200 cursor-pointer hover:border-rose-300 transition has-[:checked]:border-rose-600 has-[:checked]:bg-rose-50/50">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-extrabold text-[#1F1216]">1) 기존 내용 그대로 출제</span>
+                <input type="radio" name="examProcessMode" value="ORIGINAL" checked class="accent-rose-600" />
+              </div>
+              <p class="text-[11px] text-slate-500 leading-relaxed">원문 문제 그대로 출제하며 선택지(①~④) 순서를 자동 셔플합니다.</p>
+            </label>
+
+            <label class="flex flex-col p-3.5 rounded-2xl border-2 border-slate-200 cursor-pointer hover:border-rose-300 transition has-[:checked]:border-rose-600 has-[:checked]:bg-rose-50/50">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-extrabold text-rose-800">2) 응용 문제 출제</span>
+                <input type="radio" name="examProcessMode" value="APPLIED" class="accent-rose-600" />
+              </div>
+              <p class="text-[11px] text-slate-500 leading-relaxed">수치 재계산 및 옳은 것&harr;옳지 않은 것 지문 변형 문제를 출제합니다.</p>
+            </label>
+
+            <label class="flex flex-col p-3.5 rounded-2xl border-2 border-slate-200 cursor-pointer hover:border-rose-300 transition has-[:checked]:border-rose-600 has-[:checked]:bg-rose-50/50">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-extrabold text-[#1F1216]">3) 실전 혼합 출제</span>
+                <input type="radio" name="examProcessMode" value="MIXED" class="accent-rose-600" />
+              </div>
+              <p class="text-[11px] text-slate-500 leading-relaxed">기존 원문(50%)과 수치·지문 응용 변형 문항(50%)을 혼합 출제합니다.</p>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. 문항 수 및 시작 -->
+        <div class="pt-3 border-t border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <label class="text-xs font-bold text-slate-700">출제 문항 수:</label>
+            <select id="examCountSelect" class="px-3.5 py-2 text-xs font-bold bg-rose-50/50 border border-rose-200 rounded-xl text-[#1F1216]">
+              <option value="5">5문항 (미니 테스트)</option>
+              <option value="10" selected>10문항 (표준 모의고사)</option>
+              <option value="999">전체 문항</option>
+            </select>
+          </div>
+          <button type="button" onclick="startMockExam()" class="px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm rounded-2xl shadow-md shadow-rose-600/20 transition">
+            모의고사 생성 및 시작
+          </button>
+        </div>
+      </div>
+
+      <!-- 모의고사 CBT 응시 뷰 -->
+      <div id="examActiveView" class="hidden space-y-4 fade-in">
+        <div class="bg-[#1F1216] text-white rounded-2xl p-4 shadow-lg sticky top-[104px] z-20 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span id="activeExamBadge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30">응용 문제 출제</span>
+              <h3 id="activeExamTitle" class="text-sm sm:text-base font-extrabold mt-1">RI 실전 모의고사</h3>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] text-rose-200/70">남은 시간 / 응답 현황</p>
+              <p class="text-sm sm:text-base font-mono font-bold text-rose-400">
+                <span id="examTimerDisplay">15:00</span> · <span id="examAnsweredDisplay">0/8</span>
+              </p>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+            <div id="examProgressBar" class="h-full bg-rose-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="examQuestionsList" class="space-y-4"></div>
+
+        <div class="flex items-center justify-between gap-3 pt-2 pb-8">
+          <button type="button" onclick="abortExam()" class="px-4 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs sm:text-sm rounded-xl">
+            응시 취소
+          </button>
+          <button type="button" onclick="gradeMockExam()" class="flex-1 py-3.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-rose-600/20">
+            답안 제출 및 자동 채점
+          </button>
+        </div>
+      </div>
+
+      <!-- 모의고사 채점 리포트 뷰 -->
+      <div id="examResultView" class="hidden space-y-4 fade-in">
+        <div class="bg-white rounded-3xl border border-rose-200 p-6 shadow-sm text-center space-y-3">
+          <p class="text-[11px] font-bold text-rose-600 uppercase tracking-widest">ASSESSMENT REPORT</p>
+          <h3 id="resultFinalScore" class="text-3xl sm:text-4xl font-black text-[#1F1216]">80점 (8 / 10 정답)</h3>
+          <p id="resultPassStatus" class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">합격 기준 충족 (60점 이상)</p>
+
+          <div id="resultSubjectBars" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-rose-100 text-left"></div>
+
+          <div class="pt-4 flex justify-center gap-2.5 flex-wrap">
+            <button type="button" onclick="resetExamBuilder()" class="px-4 py-2.5 bg-[#1F1216] hover:bg-slate-800 text-white text-xs font-bold rounded-xl">
+              새 모의고사 출제
+            </button>
+            <button type="button" onclick="goToStarredArchive()" class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl">
+              &#9733; 자동 저장된 오답 복습하기
+            </button>
+          </div>
+        </div>
+
+        <div id="examReviewCards" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 연동 및 배포 ==================== -->
+    <section id="view-deploy" class="view-section hidden fade-in space-y-5">
+      <div class="bg-white rounded-3xl border border-rose-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-[#1F1216]">학습내역 데이터 백업 및 동기화</h2>
+          <p class="text-xs text-slate-500 mt-0.5">누적된 학습내역과 응용 문제를 <code>quiz_db.json</code>으로 내보내어 GitHub 저장소에 반영하거나 다른 기기에서 불러올 수 있습니다.</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          <button type="button" onclick="downloadQuizDbJson()" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+            quiz_db.json 다운로드
+          </button>
+          <button type="button" onclick="copyQuizDbJson()" class="px-4 py-2.5 bg-[#1F1216] hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition">
+            JSON 클립보드 복사
+          </button>
+          <label class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold rounded-xl cursor-pointer transition">
+            <span>JSON 파일 불러오기</span>
+            <input type="file" accept=".json" onchange="uploadQuizDbJson(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="restoreDefaultArchive()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+            초기 샘플 8건 복원
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-rose-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <h3 class="text-base font-extrabold text-[#1F1216]">GitHub + Cloudflare Pages + Cloudflare Access 비공개 배포 가이드</h3>
+        <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
+          <div class="p-4 rounded-2xl bg-rose-50/50 border border-rose-100 space-y-1">
+            <p class="font-extrabold text-[#1F1216]">1. GitHub 비공개 저장소 생성</p>
+            <p class="text-slate-600">GitHub에 Private 저장소(예: <code>ri-lab</code>)를 만들고, 이 단일 HTML 파일(<code>index.html</code>)과 위에서 내보낸 <code>quiz_db.json</code>을 업로드합니다.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-rose-50/50 border border-rose-100 space-y-1">
+            <p class="font-extrabold text-[#1F1216]">2. Cloudflare Pages 연결</p>
+            <p class="text-slate-600">Cloudflare 대시보드 &rarr; <strong>Workers &amp; Pages &rarr; Create &rarr; Pages &rarr; Connect to Git</strong>에서 저장소를 연결하면 <code>ri-lab.pages.dev</code> 주소로 즉시 배포됩니다.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 space-y-1">
+            <p class="font-extrabold text-rose-900">3. Cloudflare Access (Zero Trust) 이메일 OTP 잠금</p>
+            <p class="text-rose-900/85">Cloudflare <strong>Zero Trust &rarr; Access &rarr; Applications</strong>에서 배포 도메인을 등록하고, Policy의 <strong>Include &rarr; Emails</strong>에 허용할 이메일 주소만 등록하면 허가된 사용자만 이메일 일회용 인증 코드로 접속할 수 있습니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== CBT 게시물 문제 풀이 모달 / 상세 뷰 ==================== -->
+  <div id="quizModalOverlay" class="fixed inset-0 z-40 hidden bg-[#1F1216]/60 backdrop-blur-sm overflow-y-auto">
+    <div class="min-h-screen px-3 py-5 sm:py-8 flex items-start justify-center">
+      <div id="quizModalCard" onclick="event.stopPropagation()" class="w-full max-w-2xl bg-white rounded-3xl border border-rose-200 shadow-2xl overflow-hidden fade-in">
+        <!-- 모달 상단 바 -->
+        <div class="px-5 py-3.5 bg-rose-50/90 border-b border-rose-200/80 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="modalSubjectBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-600 text-white">1. 원자력 기초이론</span>
+            <span id="modalDiffBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-rose-800 border border-rose-200">중급</span>
+            <span id="modalMetaText" class="text-[11px] text-slate-500">연구원 A · 2026-12-03</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="modalStarBtn" onclick="toggleModalStar()" class="px-3 py-1 rounded-full text-xs font-bold border transition">
+              &#9734; 오답/중요
+            </button>
+            <button type="button" onclick="closeQuizModal()" class="px-3 py-1 rounded-full bg-white hover:bg-rose-100 text-slate-700 border border-rose-200 text-xs font-bold transition">
+              &#10005; 목록으로
+            </button>
+          </div>
+        </div>
+
+        <!-- 모달 본문 -->
+        <div class="p-5 sm:p-6 space-y-5">
+          <!-- 게시물 주제 타이틀 -->
+          <div>
+            <p class="text-[11px] font-bold text-rose-500 uppercase tracking-wider">CBT PROBLEM WORKSPACE</p>
+            <h2 id="modalPostTitle" class="text-lg sm:text-xl font-black text-[#1F1216] mt-0.5 leading-snug"></h2>
+          </div>
+
+          <!-- ① 기존 확인 문제 vs ② 응용 변형 문제 탭 스위처 -->
+          <div class="grid grid-cols-2 gap-1.5 bg-rose-50 p-1.5 rounded-2xl border border-rose-200/80">
+            <button type="button" id="modalModeBaseBtn" onclick="switchModalQuizMode('base')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-rose-700 shadow-sm transition">
+              &#9312; 기존 확인 문제
+            </button>
+            <button type="button" id="modalModeAppliedBtn" onclick="switchModalQuizMode('applied')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-rose-700 transition">
+              &#9313; 응용 변형 문제 (수치·지문 변형)
+            </button>
+          </div>
+
+          <!-- CBT 문제 출제 카드 -->
+          <div class="bg-[#FFF8F9] border-2 border-rose-200/90 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-1">
+              <span id="modalQuizTypeBadge" class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-rose-100 text-rose-800">원문 기출형 문제</span>
+              <span class="text-[11px] text-slate-400">보기를 클릭하면 즉시 채점됩니다</span>
+            </div>
+
+            <!-- 문제 지문 -->
+            <p id="modalQuestionText" class="text-sm sm:text-base font-extrabold text-[#1F1216] leading-relaxed"></p>
+
+            <!-- 4지선다 보기 버튼 -->
+            <div id="modalOptionsContainer" class="space-y-2.5"></div>
+
+            <!-- 즉석 채점 결과 및 상세 해설 박스 -->
+            <div id="modalExplanationBox" class="hidden p-4 rounded-2xl border space-y-1.5 fade-in">
+              <p id="modalGradeHeader" class="text-xs sm:text-sm font-black"></p>
+              <p id="modalExplanationText" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- AI 핵심 개념 요약 (3줄 정리) -->
+          <div class="bg-rose-50/60 border border-rose-200/70 rounded-2xl p-4 space-y-2">
+            <p class="text-xs font-extrabold text-rose-800">&#128204; AI 핵심 개념 요약 (3줄 정리)</p>
+            <ul id="modalSummaryList" class="space-y-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed"></ul>
+          </div>
+
+          <!-- 연구원 보충 메모 섹션 -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-extrabold text-[#1F1216]">&#128172; 연구원 보충 메모</p>
+              <span class="text-[11px] text-rose-600 font-semibold">작성자: <span id="modalMemoAuthor">연구원 A</span></span>
+            </div>
+            <div id="modalCommentsList" class="space-y-1.5"></div>
+            <div class="flex gap-2">
+              <input type="text" id="modalMemoInput" onkeydown="if(event.key==='Enter') addModalComment()" placeholder="공식 암기 팁이나 함정 포인트를 메모로 남겨보세요..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-rose-200 rounded-xl focus:outline-none focus:border-rose-500" />
+              <button type="button" onclick="addModalComment()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shrink-0">
+                등록
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 모달 하단 연속 학습 내비게이션 -->
+        <div class="px-5 py-3.5 bg-rose-50/70 border-t border-rose-200/80 flex items-center justify-between gap-3">
+          <button type="button" id="modalPrevBtn" onclick="navigateModalPost(-1)" class="px-4 py-2 rounded-xl bg-white hover:bg-rose-100 border border-rose-200 text-xs font-bold text-slate-700 disabled:opacity-40 transition">
+            &larr; 이전 문제
+          </button>
+          <span id="modalPositionIndicator" class="text-xs font-bold text-rose-700">1 / 8</span>
+          <button type="button" id="modalNextBtn" onclick="navigateModalPost(1)" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white disabled:opacity-40 transition">
+            다음 문제 &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 푸터 -->
+  <footer class="max-w-4xl w-full mx-auto px-4 py-6 text-center text-[11px] text-slate-400 border-t border-rose-100 mt-10">
+    RI:LAB · Radioisotope Learning &amp; Assessment Base
+  </footer>
+
+  <!-- ==================== JavaScript 애플리케이션 로직 ==================== -->
+  <script>
+    // 1. 초기 8건의 실제 RI 시험 대비 학습내역 데이터 (전 4과목 + 원문 확인문제 + 수치/지문 응용 변형문제)
+    const INITIAL_POSTS = [
+      {
+        id: 'post_1',
+        subject: '1. 원자력 기초이론',
+        difficulty: '중급',
+        author: '연구원 A',
+        createdAt: '2026-12-01',
+        title: '방사성 붕괴 법칙과 반감기(T₁/₂) 잔류 방사능 계산',
+        starred: false,
+        summary: [
+          '방사능 A(t) = A₀·e^(-λt) = A₀·(1/2)^(t/T) 관계식을 따르며, 붕괴상수 λ = ln2 / T ≈ 0.693 / T 이다.',
+          '경과시간 t가 반감기 T의 정수배(n = t/T)일 경우 잔류 비율은 (1/2)ⁿ 으로 즉시 산출된다.',
+          '평균수명 τ = 1/λ = 1.443·T 이며, 평균수명 경과 시 방사능은 초기의 1/e (약 36.8%)가 된다.'
+        ],
+        baseQuiz: {
+          question: '반감기가 8일인 ¹³¹I 선원의 초기 방사능이 160 MBq일 때, 24일이 경과한 후 잔류 방사능은 얼마인가?',
+          options: ['20 MBq', '40 MBq', '80 MBq', '10 MBq'],
+          answer: 0,
+          explanation: '경과시간 24일은 반감기 8일의 3배(n=3)이므로 A = 160 × (1/2)³ = 160 / 8 = 20 MBq이다.'
+        },
+        appliedQuiz: {
+          type: '수치 변형 (초기 160→320 MBq, 경과 24→32일)',
+          question: '[응용] 반감기가 8일인 ¹³¹I 선원의 초기 방사능이 320 MBq일 때, 32일이 경과한 후 잔류 방사능은 얼마인가?',
+          options: ['20 MBq', '40 MBq', '10 MBq', '80 MBq'],
+          answer: 0,
+          explanation: '경과시간 32일은 반감기 8일의 4배(n=4)이므로 A = 320 × (1/2)⁴ = 320 / 16 = 20 MBq이다.'
+        },
+        comments: ['연구원 B: 평균수명 τ = 1.44T 공식도 자주 함께 출제되니 반드시 암기!']
+      },
+      {
+        id: 'post_2',
+        subject: '2. 방사선 취급기술',
+        difficulty: '중급',
+        author: '연구원 B',
+        createdAt: '2026-12-01',
+        title: 'GM 계수관 불감시간(Dead Time) 보정 및 참 계수율 산출',
+        starred: true,
+        summary: [
+          'GM 계수관은 전리사태 후 양이온 공간전하가 이동하는 동안 다음 방사선을 검출하지 못하는 불감시간(τ, 약 100~300 μs)이 존재한다.',
+          '비마비형 모델 기준 참 계수율 N = n / (1 - nτ) 공식으로 손실 계수를 보정한다(n: 측정 계수율).',
+          '단위 환산 시 μs = 10⁻⁶초, cpm은 60으로 나누어 cps(s⁻¹)로 통일한 뒤 대입해야 한다.'
+        ],
+        baseQuiz: {
+          question: '불감시간이 200 μs인 GM 계수관으로 측정한 계수율이 1,000 cps일 때, 참 계수율은 얼마인가?',
+          options: ['1,250 cps', '1,020 cps', '800 cps', '1,500 cps'],
+          answer: 0,
+          explanation: 'nτ = 1,000 × (200 × 10⁻⁶) = 0.2 이므로, 참 계수율 N = 1,000 / (1 - 0.2) = 1,250 cps이다.'
+        },
+        appliedQuiz: {
+          type: '수치 변형 (불감시간 200→250 μs, 계수율 1,000→2,000 cps)',
+          question: '[응용] 불감시간이 250 μs인 GM 계수관으로 측정한 계수율이 2,000 cps일 때, 참 계수율은 얼마인가?',
+          options: ['4,000 cps', '2,500 cps', '3,000 cps', '1,500 cps'],
+          answer: 0,
+          explanation: 'nτ = 2,000 × (250 × 10⁻⁶) = 0.5 이므로, 참 계수율 N = 2,000 / (1 - 0.5) = 4,000 cps이다.'
+        },
+        comments: ['연구원 A: 분당 계수율(cpm)로 주어지면 먼저 60으로 나누어 cps로 변환할 것!']
+      },
+      {
+        id: 'post_3',
+        subject: '3. 방사선 장해방어',
+        difficulty: '중급',
+        author: '연구원 A',
+        createdAt: '2026-12-02',
+        title: '점선원 거리 역자승법칙(Inverse Square Law) 선량률 산출',
+        starred: false,
+        summary: [
+          '점선원으로부터 거리 r 지점의 방사선량률은 거리의 제곱에 반비례한다(D₂ = D₁ · (r₁ / r₂)²).',
+          '거리가 2배 멀어지면 선량률은 1/4로 감소하고, 3배 멀어지면 1/9로 감소한다.',
+          '외부피폭 방호의 3대 원칙(시간 단축, 거리 증대, 차폐체 설치) 중 가장 경제적이고 즉각적인 방호 수단이다.'
+        ],
+        baseQuiz: {
+          question: '감마선 점선원으로부터 1 m 떨어진 지점의 공간선량률이 360 μSv/h일 때, 3 m 떨어진 지점의 공간선량률은?',
+          options: ['40 μSv/h', '120 μSv/h', '90 μSv/h', '60 μSv/h'],
+          answer: 0,
+          explanation: '거리 역자승법칙에 의해 D₂ = 360 × (1 / 3)² = 360 / 9 = 40 μSv/h이다.'
+        },
+        appliedQuiz: {
+          type: '수치 변형 (초기 360→500 μSv/h, 거리 1m→0.5m 접근)',
+          question: '[응용] 감마선 점선원으로부터 1 m 떨어진 지점의 선량률이 500 μSv/h일 때, 선원에 0.5 m 지점까지 접근하면 선량률은?',
+          options: ['2,000 μSv/h', '1,000 μSv/h', '250 μSv/h', '125 μSv/h'],
+          answer: 0,
+          explanation: '거리가 1 m에서 0.5 m로 절반이 되었으므로 D₂ = 500 × (1 / 0.5)² = 500 × 4 = 2,000 μSv/h로 4배 급증한다.'
+        },
+        comments: []
+      },
+      {
+        id: 'post_4',
+        subject: '3. 방사선 장해방어',
+        difficulty: '기본',
+        author: '연구원 B',
+        createdAt: '2026-12-02',
+        title: '원자력안전법령상 방사선작업종사자 및 일반인 선량한도',
+        starred: true,
+        summary: [
+          '방사선작업종사자 유효선량한도는 5년간 100 mSv를 넘지 아니하는 범위에서 연간 50 mSv이다.',
+          '방사선작업종사자의 등가선량한도는 수정체 연간 150 mSv(현행 기준 확인), 피부 및 손·발은 연간 500 mSv이다.',
+          '일반인의 선량한도는 유효선량 연간 1 mSv, 수정체 연간 15 mSv, 피부 연간 50 mSv이다.'
+        ],
+        baseQuiz: {
+          question: '원자력안전법령상 방사선작업종사자의 유효선량한도 및 손·발의 연간 등가선량한도로 옳은 것은?',
+          options: [
+            '유효선량: 5년간 100 mSv 이내에서 연간 50 mSv / 손·발: 연간 500 mSv',
+            '유효선량: 연간 20 mSv 고정 / 손·발: 연간 150 mSv',
+            '유효선량: 5년간 50 mSv 이내에서 연간 20 mSv / 손·발: 연간 500 mSv',
+            '유효선량: 연간 1 mSv / 손·발: 연간 50 mSv'
+          ],
+          answer: 0,
+          explanation: '방사선작업종사자의 유효선량한도는 5년간 100 mSv(연간 50 mSv), 손·발 등가선량한도는 연간 500 mSv이다.'
+        },
+        appliedQuiz: {
+          type: '대상 조건 변형 (방사선작업종사자 → 일반인 선량한도)',
+          question: '[응용] 원자력안전법령상 일반인(공중)의 연간 유효선량한도 및 수정체·피부 연간 등가선량한도로 옳은 것은?',
+          options: [
+            '유효선량: 연간 1 mSv / 수정체: 연간 15 mSv / 피부: 연간 50 mSv',
+            '유효선량: 연간 5 mSv / 수정체: 연간 50 mSv / 피부: 연간 150 mSv',
+            '유효선량: 연간 1 mSv / 수정체: 연간 50 mSv / 피부: 연간 500 mSv',
+            '유효선량: 연간 6 mSv / 수정체: 연간 15 mSv / 피부: 연간 50 mSv'
+          ],
+          answer: 0,
+          explanation: '일반인 선량한도는 유효선량 연간 1 mSv, 수정체 연간 15 mSv, 피부 연간 50 mSv이다.'
+        },
+        comments: []
+      },
+      {
+        id: 'post_5',
+        subject: '4. 원자력 관계법령',
+        difficulty: '기본',
+        author: '연구원 A',
+        createdAt: '2026-12-02',
+        title: '방사선안전관리자 선임·해임 신고 및 법정 보수교육 주기',
+        starred: false,
+        summary: [
+          '허가사용자는 방사성동위원소 등의 사용 개시 전까지 방사선안전관리자를 선임하여 원자력안전위원회에 신고해야 한다.',
+          '방사선안전관리자를 해임한 날부터 30일 이내에 후임자를 선임·신고해야 하며, 일시적 직무불능 시 30일 이내 범위에서 대리자를 지정한다.',
+          '방사선안전관리자 보수교육은 선임된 날(또는 직전 보수교육일)을 기준으로 매 3년마다 실시한다.'
+        ],
+        baseQuiz: {
+          question: '원자력안전법령상 방사성동위원소 등의 사용 허가를 받은 자가 방사선안전관리자를 선임하여 신고해야 하는 시기는?',
+          options: [
+            '방사성동위원소 또는 방사선발생장치의 사용 개시 전까지',
+            '사용 개시 후 30일 이내',
+            '최초 정기검사 수검 전까지',
+            '허가증 교부일로부터 60일 이내'
+          ],
+          answer: 0,
+          explanation: '원자력안전법 제53조의2에 따라 사용 개시 전까지 방사선안전관리자를 선임하여 신고하여야 한다.'
+        },
+        appliedQuiz: {
+          type: '지문 역전 변형 (대리자 지정 기한 숫자 함정)',
+          question: '[응용] 원자력안전법령상 방사선안전관리자에 관한 설명으로 옳지 않은 것은?',
+          options: [
+            '방사선안전관리자가 출장·질병 등으로 직무를 수행할 수 없는 경우 60일 이내 범위에서 대리자를 지정할 수 있다.',
+            '방사선안전관리자를 해임한 경우에는 해임한 날부터 30일 이내에 다른 방사선안전관리자를 선임·신고해야 한다.',
+            '방사선안전관리자 보수교육은 매 3년마다 이수해야 한다.',
+            '사용 개시 전까지 선임하여 원자력안전위원회에 신고해야 한다.'
+          ],
+          answer: 0,
+          explanation: '일시적 직무수행 불능 시 대리자 지정 기간은 60일이 아니라 30일 이내이다.'
+        },
+        comments: []
+      },
+      {
+        id: 'post_6',
+        subject: '3. 방사선 장해방어',
+        difficulty: '심화',
+        author: '연구원 B',
+        createdAt: '2026-12-03',
+        title: '내부피폭 방호 4대 원칙과 ALARA 최적화 개념',
+        starred: false,
+        summary: [
+          '내부피폭 방호의 4대 원칙은 ① 격납(밀폐), ② 희석(환기), ③ 정화(필터링), ④ 집중(폐기물 고화·보관)이다.',
+          'ALARA(As Low As Reasonably Achievable) 원칙은 경제적·사회적 인자를 고려하여 합리적으로 달성 가능한 한 낮게 피폭을 유지하는 방호 최적화 원칙이다.',
+          '내부피폭 선량 평가는 예탁유효선량(작업종사자 50년, 일반인 70년) 개념을 적용한다.'
+        ],
+        baseQuiz: {
+          question: '개봉선원 취급 시 공기 중 방사성물질 흡입에 의한 내부피폭 방호 4대 원칙에 해당하지 않는 것은?',
+          options: ['차폐(Shielding)', '격납(Containment)', '희석(Dilution)', '정화(Purification)'],
+          answer: 0,
+          explanation: '차폐는 외부피폭 방호 3대 원칙(시간·거리·차폐)에 해당하며, 내부피폭 방호 4대 원칙은 격납·희석·정화·집중이다.'
+        },
+        appliedQuiz: {
+          type: '지문 역전 변형 (ALARA 및 예탁유효선량 기준 판별)',
+          question: '[응용] 내부피폭 방호 및 선량 최적화(ALARA)에 관한 설명으로 옳지 않은 것은?',
+          options: [
+            '방사선작업종사자의 내부피폭 예탁유효선량 적분 기간은 섭취 후 70년으로 산정한다.',
+            'ALARA 원칙은 사회적·경제적 인자를 고려하여 합리적으로 달성 가능한 한 피폭을 낮추는 것이다.',
+            '후드 및 글로브박스 사용은 내부피폭 방호 원칙 중 격납(밀폐)에 해당한다.',
+            '배기설비에 HEPA 필터를 설치하는 것은 정화 원칙의 대표적 사례이다.'
+          ],
+          answer: 0,
+          explanation: '방사선작업종사자(성인)의 예탁유효선량 적분 기간은 50년이며, 일반인(유아 포함)이 70년이다.'
+        },
+        comments: []
+      },
+      {
+        id: 'post_7',
+        subject: '2. 방사선 취급기술',
+        difficulty: '심화',
+        author: '연구원 A',
+        createdAt: '2026-12-03',
+        title: '감마선 선감쇠계수(μ)와 반가층(HVL) · 1/10가층(TVL) 차폐 계산',
+        starred: false,
+        summary: [
+          '감마선 차폐 감쇠 공식은 I = I₀·e^(-μx) = I₀·(1/2)^(x/HVL) 이며, 반가층 HVL = 0.693 / μ 이다.',
+          '입사 강도를 1/10로 감쇠시키는 1/10가층(TVL) = 2.303 / μ ≈ 3.32 × HVL 관계가 성립한다.',
+          '넓은 빔(Broad Beam) 조건에서는 산란선 기여를 반영한 축적인자(Build-up Factor, B ≥ 1)를 곱해 I = B·I₀·e^(-μx)로 계산한다.'
+        ],
+        baseQuiz: {
+          question: '선감쇠계수(μ)가 0.1386 cm⁻¹인 납 차폐체를 통과할 때 입사 감마선 강도를 1/8로 줄이기 위해 필요한 두께는?',
+          options: ['15 cm', '5 cm', '10 cm', '20 cm'],
+          answer: 0,
+          explanation: '반가층 HVL = 0.693 / 0.1386 = 5 cm이며, 강도를 1/8 = (1/2)³로 줄이려면 HVL 3개 두께인 15 cm가 필요하다.'
+        },
+        appliedQuiz: {
+          type: '수치 변형 (강도 1/8→1/16 감쇠 및 축적인자 B=2 적용)',
+          question: '[응용] 반가층(HVL)이 5 cm인 차폐체를 사용하여 입사 감마선 강도를 1/16로 감쇠시키기 위해 필요한 최소 두께는?',
+          options: ['20 cm', '15 cm', '25 cm', '10 cm'],
+          answer: 0,
+          explanation: '1/16 = (1/2)⁴ 이므로 반가층 4개 두께가 필요하며, 5 cm × 4 = 20 cm이다.'
+        },
+        comments: []
+      },
+      {
+        id: 'post_8',
+        subject: '4. 원자력 관계법령',
+        difficulty: '중급',
+        author: '연구원 B',
+        createdAt: '2026-12-03',
+        title: '원자력안전법상 도난·분실·화재 등 사고 발생 시 보고 기한',
+        starred: false,
+        summary: [
+          '방사성동위원소 또는 방사선발생장치의 도난·분실·화재 기타 사고 발생 시 지체 없이 원자력안전위원회에 보고해야 한다.',
+          '피폭방사선량이 선량한도를 초과한 경우에도 지체 없이 보고하고 필요한 안전조치를 취해야 한다.',
+          '허가사용자의 정기검사는 허가 기준에 따라 1년, 3년 또는 5년 주기로 수검한다.'
+        ],
+        baseQuiz: {
+          question: '원자력안전법령상 방사성동위원소의 도난 또는 분실 사고가 발생했을 때 원자력안전위원회에 보고해야 하는 기한은?',
+          options: ['지체 없이', '사고 발생 후 7일 이내', '사고 발생 후 15일 이내', '분기 종료 후 30일 이내'],
+          answer: 0,
+          explanation: '원자력안전법 제98조(보고·검사 등) 및 사고 보고 규정에 따라 도난·분실·화재·선량한도 초과 시 지체 없이 보고해야 한다.'
+        },
+        appliedQuiz: {
+          type: '지문 역전 변형 (보고 대상 및 기한 오답 판별)',
+          question: '[응용] 원자력안전법령상 보고 의무에 관한 설명으로 옳지 않은 것은?',
+          options: [
+            '방사선작업종사자의 피폭방사선량이 선량한도를 초과한 경우 30일 이내에 보고하면 된다.',
+            '방사성동위원소에 관하여 화재가 발생한 경우에는 지체 없이 원자력안전위원회에 보고해야 한다.',
+            '방사선발생장치를 분실한 경우에는 지체 없이 보고해야 한다.',
+            '사용시설 등의 폐지 신고는 폐지한 날부터 30일 이내에 해야 한다.'
+          ],
+          answer: 0,
+          explanation: '선량한도 초과 피폭 사고는 30일 이내가 아니라 지체 없이 원자력안전위원회에 보고해야 한다.'
+        },
+        comments: []
+      }
+    ];
+
+    // 2. 전역 상태 관리
+    const STORAGE_KEY = 'ri_lab_cbt_posts_v2';
+    const USER_KEY = 'ri_lab_active_user_v2';
+
+    let state = {
+      activeUser: '연구원 A',
+      activeTab: 'home',
+      posts: [],
+      subjectFilter: '전체',
+      starFilterOnly: false,
+      composerOpen: true,
+      modal: {
+        isOpen: false,
+        postId: null,
+        quizMode: 'base', // 'base' | 'applied'
+        selectedOption: null
+      },
+      exam: {
+        active: false,
+        items: [],
+        userAnswers: {},
+        remainingSec: 0,
+        timerId: null
+      }
+    };
+
+    function initApp() {
+      const savedUser = localStorage.getItem(USER_KEY);
+      if (savedUser === '연구원 A' || savedUser === '연구원 B') {
+        state.activeUser = savedUser;
+      }
+
+      const savedPosts = localStorage.getItem(STORAGE_KEY);
+      if (savedPosts) {
+        try {
+          state.posts = JSON.parse(savedPosts);
+        } catch (e) {
+          state.posts = JSON.parse(JSON.stringify(INITIAL_POSTS));
+        }
+      } else {
+        state.posts = JSON.parse(JSON.stringify(INITIAL_POSTS));
+        persistPosts();
+      }
+
+      // 모달 바깥 영역 클릭 시 닫기
+      document.getElementById('quizModalOverlay').addEventListener('click', closeQuizModal);
+
+      syncUserButtons();
+      renderAll();
+    }
+
+    function persistPosts() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.posts));
+      document.getElementById('navArchiveCount').textContent = state.posts.length;
+      updateHomeKPIs();
+    }
+
+    function showToast(message) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMsg').textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2600);
+    }
+
+    // 3. 연구원 전환
+    function setActiveUser(user) {
+      state.activeUser = user;
+      localStorage.setItem(USER_KEY, user);
+      syncUserButtons();
+      if (state.modal.isOpen) {
+        document.getElementById('modalMemoAuthor').textContent = user;
+      }
+      showToast(`${user} 세션으로 전환되었습니다.`);
+    }
+
+    function syncUserButtons() {
+      const u = state.activeUser;
+      document.getElementById('currentUserLabel').textContent = u;
+      document.getElementById('composerAuthorLabel').textContent = u;
+      document.getElementById('modalMemoAuthor').textContent = u;
+
+      const btnA = document.getElementById('userBtnA');
+      const btnB = document.getElementById('userBtnB');
+      if (u === '연구원 A') {
+        btnA.className = 'px-3 py-1 rounded-full text-xs font-bold transition-all bg-rose-600 text-white shadow-sm';
+        btnB.className = 'px-3 py-1 rounded-full text-xs font-semibold transition-all text-rose-800 hover:bg-rose-100/70';
+      } else {
+        btnB.className = 'px-3 py-1 rounded-full text-xs font-bold transition-all bg-rose-800 text-white shadow-sm';
+        btnA.className = 'px-3 py-1 rounded-full text-xs font-semibold transition-all text-rose-800 hover:bg-rose-100/70';
+      }
+    }
+
+    // 4. 탭 전환
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.className = 'nav-tab px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-rose-600 transition-colors flex items-center gap-1.5';
+      });
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      if (activeBtn) {
+        activeBtn.className = 'nav-tab px-4 py-3 text-sm font-bold border-b-2 border-rose-600 text-rose-600 transition-colors flex items-center gap-1.5';
+      }
+
+      if (tab === 'home') renderHome();
+      if (tab === 'archive') renderArchiveFeed();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openArchiveWithComposer() {
+      state.composerOpen = true;
+      document.getElementById('composerBody').classList.remove('hidden');
+      document.getElementById('composerToggleIcon').innerHTML = '접기 &#9652;';
+      switchTab('archive');
+      setTimeout(() => document.getElementById('rawStudyInput').focus(), 140);
+    }
+
+    function renderAll() {
+      document.getElementById('navArchiveCount').textContent = state.posts.length;
+      renderHome();
+      renderArchiveFeed();
+    }
+
+    // 5. 홈 대시보드 렌더링
+    function updateHomeKPIs() {
+      const total = state.posts.length;
+      const applied = state.posts.filter(p => p.appliedQuiz).length;
+      const countA = state.posts.filter(p => p.author === '연구원 A').length;
+      const countB = state.posts.filter(p => p.author === '연구원 B').length;
+      const starred = state.posts.filter(p => p.starred).length;
+
+      document.getElementById('kpiTotalPosts').textContent = total;
+      document.getElementById('kpiAppliedPool').textContent = applied;
+      document.getElementById('kpiAuthorSplit').textContent = `연구원 A: ${countA} · 연구원 B: ${countB}`;
+      document.getElementById('kpiStarredCount').textContent = starred;
+    }
+
+    function renderHome() {
+      updateHomeKPIs();
+
+      const subjects = [
+        { name: '1. 원자력 기초이론', sub: '방사성 붕괴 · 반감기 · 방사선 상호작용' },
+        { name: '2. 방사선 취급기술', sub: '계측기 불감시간 · 차폐 · 선감쇠계수' },
+        { name: '3. 방사선 장해방어', sub: '선량한도 · 거리역자승 · 내부피폭 ALARA' },
+        { name: '4. 원자력 관계법령', sub: '안전관리자 선임 · 보수교육 · 사고 보고' }
+      ];
+
+      const total = Math.max(1, state.posts.length);
+      document.getElementById('homeSubjectGrid').innerHTML = subjects.map(s => {
+        const cnt = state.posts.filter(p => p.subject === s.name).length;
+        const pct = Math.round((cnt / total) * 100);
+        return `
+          <div onclick="jumpToSubjectFilter('${s.name}')" class="p-4 rounded-2xl border border-rose-100 bg-rose-50/40 hover:bg-rose-50 hover:border-rose-300 cursor-pointer transition space-y-2">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-extrabold text-[#1F1216]">${s.name}</p>
+              <span class="text-sm font-black text-rose-600">${cnt}건</span>
+            </div>
+            <p class="text-[11px] text-slate-500">${s.sub}</p>
+            <div class="w-full h-1.5 bg-rose-100 rounded-full overflow-hidden">
+              <div class="h-full bg-rose-500 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const recent = state.posts.slice(0, 4);
+      document.getElementById('homeRecentPosts').innerHTML = recent.map(p => `
+        <div onclick="openQuizModal('${p.id}')" class="p-3.5 rounded-2xl border border-rose-100 bg-white hover:bg-rose-50/60 hover:border-rose-300 cursor-pointer transition flex items-center justify-between gap-3 group">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 text-[11px] mb-0.5">
+              <span class="font-bold text-rose-600">${p.subject}</span>
+              <span class="text-slate-400">· ${p.author} · ${p.createdAt}</span>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-[#1F1216] truncate group-hover:text-rose-700 transition-colors">${p.title}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white text-xs font-extrabold shrink-0 transition">
+            문제 풀기 &rarr;
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function jumpToSubjectFilter(subj) {
+      state.subjectFilter = subj;
+      state.starFilterOnly = false;
+      switchTab('archive');
+    }
+
+    function goToStarredArchive() {
+      state.subjectFilter = '전체';
+      state.starFilterOnly = true;
+      switchTab('archive');
+    }
+
+    // 6. AI 학습내역 원스톱 게시물 생성기
+    function toggleComposerBody() {
+      state.composerOpen = !state.composerOpen;
+      const body = document.getElementById('composerBody');
+      const icon = document.getElementById('composerToggleIcon');
+      if (state.composerOpen) {
+        body.classList.remove('hidden');
+        icon.innerHTML = '접기 &#9652;';
+      } else {
+        body.classList.add('hidden');
+        icon.innerHTML = '펼치기 &#9662;';
+      }
+    }
+
+    function switchComposerMode(mode) {
+      const textBtn = document.getElementById('subModeTextBtn');
+      const jsonBtn = document.getElementById('subModeJsonBtn');
+      const textMode = document.getElementById('composerTextMode');
+      const jsonMode = document.getElementById('composerJsonMode');
+
+      if (mode === 'text') {
+        textBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-700 shadow-sm transition';
+        jsonBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-700 transition';
+        textMode.classList.remove('hidden');
+        jsonMode.classList.add('hidden');
+      } else {
+        jsonBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-700 shadow-sm transition';
+        textBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-700 transition';
+        jsonMode.classList.remove('hidden');
+        textMode.classList.add('hidden');
+      }
+    }
+
+    function fillSampleAiLog() {
+      document.getElementById('postSubjectSelect').value = '3. 방사선 장해방어';
+      document.getElementById('postDifficultySelect').value = '중급';
+      document.getElementById('rawStudyInput').value =
+        '방사선작업종사자의 유효선량한도는 5년간 100 mSv를 넘지 아니하는 범위에서 연간 50 mSv이다. 등가선량한도는 수정체 연간 150 mSv, 피부 및 손·발은 연간 500 mSv로 규정되어 있다. 한편 일반인의 유효선량한도는 연간 1 mSv이며, 임신이 확인된 여성 방사선작업종사자는 임신 확인 시부터 출산 시까지 하복부 표면 등가선량을 2 mSv 이하로 관리한다.';
+    }
+
+    function createPostFromAiLog() {
+      const raw = document.getElementById('rawStudyInput').value.trim();
+      const subject = document.getElementById('postSubjectSelect').value;
+      const difficulty = document.getElementById('postDifficultySelect').value;
+
+      if (raw.length < 15) {
+        showToast('AI 학습 노트를 15자 이상 입력해 주세요.');
+        return;
+      }
+
+      const structured = buildStructuredPostFromText(raw, subject);
+      const today = new Date().toISOString().slice(0, 10);
+      const newPost = {
+        id: 'post_' + Date.now(),
+        subject,
+        difficulty,
+        author: state.activeUser,
+        createdAt: today,
+        title: structured.title,
+        starred: false,
+        summary: structured.summary,
+        baseQuiz: structured.baseQuiz,
+        appliedQuiz: structured.appliedQuiz,
+        comments: []
+      };
+
+      state.posts.unshift(newPost);
+      persistPosts();
+      document.getElementById('rawStudyInput').value = '';
+      state.subjectFilter = '전체';
+      state.starFilterOnly = false;
+      renderArchiveFeed();
+      showToast('학습 게시물이 생성되어 CBT 문제 풀이 화면을 엽니다!');
+      openQuizModal(newPost.id);
+    }
+
+    function buildStructuredPostFromText(raw, subject) {
+      const sentences = raw
+        .split(/[\n.。]+/)
+        .map(s => s.replace(/^[-•*\d.)\s]+/, '').trim())
+        .filter(s => s.length >= 8);
+
+      const s1 = sentences[0] || raw.slice(0, 75);
+      const s2 = sentences[1] || `${subject} 분야의 핵심 수치 및 적용 조건을 정확히 구분해야 한다.`;
+      const s3 = sentences[2] || `실전 출제 시 단위 환산과 예외 조항(옳지 않은 것 판별)에 유의한다.`;
+
+      const title = s1.length > 36 ? s1.slice(0, 36) + '...' : s1;
+      const numMatch = raw.match(/(\d+(?:\.\d+)?)\s*(mSv|μSv|MBq|GBq|Bq|cm⁻¹|cm|mm|MeV|keV|일|시간|년|%|μs|cps)/);
+
+      if (numMatch) {
+        const val = parseFloat(numMatch[1]);
+        const unit = numMatch[2];
+        const doubled = Number.isInteger(val * 2) ? val * 2 : Number((val * 2).toFixed(2));
+        const halved = Number((val / 2).toFixed(2));
+
+        return {
+          title,
+          summary: [s1 + '.', s2 + '.', s3 + '.'],
+          baseQuiz: {
+            question: `[${title}] 다음 중 학습한 핵심 기준에 부합하는 설명으로 옳은 것은?`,
+            options: [
+              `${s1}.`,
+              `기준 수치는 ${doubled} ${unit}로 설정되어 상시 적용된다.`,
+              `기준 수치는 ${halved} ${unit} 미만으로만 허용된다.`,
+              `정량적 기준 수치 없이 현장 작업자의 재량에 따른다.`
+            ],
+            answer: 0,
+            explanation: `핵심 근거: "${s1}."`
+          },
+          appliedQuiz: {
+            type: `수치·지문 변형 (${val}${unit} → ${doubled}${unit} 함정 변형)`,
+            question: `[응용] [${title}] 다음 설명 중 옳지 않은 것은?`,
+            options: [
+              `관련 기준 수치는 ${doubled} ${unit}로 규정되어 적용된다.`,
+              `${s1}.`,
+              `${s2}.`,
+              `법령 및 방사선 방호 원칙에 따라 안전하게 관리해야 한다.`
+            ],
+            answer: 0,
+            explanation: `[응용 해설] 원문 기준 수치는 ${val} ${unit}이므로 ${doubled} ${unit}는 잘못 변형된 오답 지문이다.`
+          }
+        };
+      }
+
+      return {
+        title,
+        summary: [s1 + '.', s2 + '.', s3 + '.'],
+        baseQuiz: {
+          question: `[${title}] 다음 중 핵심 원리에 관한 설명으로 가장 옳은 것은?`,
+          options: [
+            `${s1}.`,
+            `방사선 방호 및 계측 보정 효과가 전혀 없어 실무에서 배제된다.`,
+            `별도의 안전 조치나 차폐 없이 상온에서 그대로 취급한다.`,
+            `법정 보고 및 관리 절차 대상에서 완전히 제외된다.`
+          ],
+          answer: 0,
+          explanation: `핵심 근거: "${s1}."`
+        },
+        appliedQuiz: {
+          type: '지문 역전 변형 (옳은 것 → 옳지 않은 것 전환)',
+          question: `[응용] [${title}] 다음 설명 중 옳지 않은 것은?`,
+          options: [
+            `안전관리 절차나 방호 조치 없이 취급해도 피폭 안전에 영향이 없다.`,
+            `${s1}.`,
+            `${s2}.`,
+            `관계법령 및 안전기준을 준수하여 장해를 예방해야 한다.`
+          ],
+          answer: 0,
+          explanation: `[응용 해설] 원문 핵심 내용("${s1}")과 반대되는 오답 지문을 판별하는 응용 문항이다.`
+        }
+      };
+    }
+
+    function fillSampleJsonImport() {
+      const sample = [
+        {
+          subject: '1. 원자력 기초이론',
+          difficulty: '중급',
+          title: '콤프턴 산란(Compton Scattering)과 반사광자 에너지 최소값',
+          summary: [
+            '콤프턴 산란은 입사 광자가 원자 외각의 자유전자와 탄성충돌하여 일부 에너지를 전달하고 산란하는 현상이다.',
+            '산란각 θ = 180°(후방산란)일 때 산란광자 에너지는 최소가 되며, 입사 에너지가 매우 클 경우 약 0.255 MeV(m₀c²/2)에 수렴한다.',
+            '중간 에너지 영역(약 0.1~3 MeV) 및 저원자번호 물질에서 지배적으로 발생한다.'
+          ],
+          baseQuiz: {
+            question: '고에너지 감마선이 180° 후방산란(콤프턴 산란)을 일으킬 때, 산란광자가 가질 수 있는 최소 에너지는 약 얼마에 수렴하는가?',
+            options: ['0.255 MeV', '0.511 MeV', '1.022 MeV', '0.102 MeV'],
+            answer: 0,
+            explanation: '180° 후방산란 시 산란광자 에너지 E\' = E / (1 + 2E/0.511) 이므로 E가 매우 크면 0.511 / 2 = 0.255 MeV에 수렴한다.'
+          },
+          appliedQuiz: {
+            type: '수치·조건 변형 (산란광자 → 소멸복사 광자 에너지 비교)',
+            question: '[응용] 전자쌍생성 후 양전자가 정지하여 소멸할 때 방출되는 소멸복사 감마선 1개의 에너지는 얼마인가?',
+            options: ['0.511 MeV', '0.255 MeV', '1.022 MeV', '2.044 MeV'],
+            answer: 0,
+            explanation: '전자쌍생성 문턱에너지는 1.022 MeV이며, 이후 양전자 소멸 시 180° 반대 방향으로 각각 0.511 MeV의 소멸복사 광자 2개가 방출된다.'
+          }
+        }
+      ];
+      document.getElementById('jsonImportInput').value = JSON.stringify(sample, null, 2);
+    }
+
+    function importJsonPosts() {
+      const raw = document.getElementById('jsonImportInput').value.trim();
+      if (!raw) {
+        showToast('JSON 데이터를 입력해 주세요.');
+        return;
+      }
+      try {
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) throw new Error('Not array');
+        const today = new Date().toISOString().slice(0, 10);
+        let count = 0;
+        let firstId = null;
+        arr.forEach((item, idx) => {
+          if (item.subject && item.title && item.baseQuiz) {
+            const id = `post_json_${Date.now()}_${idx}`;
+            if (!firstId) firstId = id;
+            state.posts.unshift({
+              id,
+              subject: item.subject,
+              difficulty: item.difficulty || '중급',
+              author: state.activeUser,
+              createdAt: today,
+              title: item.title,
+              starred: false,
+              summary: item.summary || [item.title],
+              baseQuiz: item.baseQuiz,
+              appliedQuiz: item.appliedQuiz || null,
+              comments: []
+            });
+            count++;
+          }
+        });
+        if (count === 0) throw new Error('No valid items');
+        persistPosts();
+        document.getElementById('jsonImportInput').value = '';
+        renderArchiveFeed();
+        showToast(`${count}건의 학습 게시물이 일괄 등록되었습니다!`);
+        if (firstId) openQuizModal(firstId);
+      } catch (e) {
+        showToast('JSON 형식을 확인해 주세요.');
+      }
+    }
+
+    // 7. 컴팩트 학습내역 카드 리스트 렌더링
+    function getFilteredPosts() {
+      const kw = (document.getElementById('archiveSearchInput')?.value || '').trim().toLowerCase();
+      return state.posts.filter(p => {
+        if (state.subjectFilter !== '전체' && p.subject !== state.subjectFilter) return false;
+        if (state.starFilterOnly && !p.starred) return false;
+        if (kw) {
+          const hay = `${p.title} ${p.summary.join(' ')} ${p.baseQuiz?.question || ''}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+    }
+
+    function setSubjectFilter(subj) {
+      state.subjectFilter = subj;
+      renderArchiveFeed();
+    }
+
+    function toggleStarFilter() {
+      state.starFilterOnly = !state.starFilterOnly;
+      renderArchiveFeed();
+    }
+
+    function renderArchiveFeed() {
+      document.querySelectorAll('.subj-filter-pill').forEach(btn => {
+        btn.className = 'subj-filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 hover:bg-rose-100 shrink-0 transition';
+      });
+      const activePill = document.getElementById(`filter-subj-${state.subjectFilter}`);
+      if (activePill) {
+        activePill.className = 'subj-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-600 text-white shrink-0 transition shadow-sm';
+      }
+
+      const starBtn = document.getElementById('starFilterBtn');
+      if (starBtn) {
+        starBtn.className = state.starFilterOnly
+          ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white border border-rose-600 transition shrink-0'
+          : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition shrink-0';
+      }
+
+      const filtered = getFilteredPosts();
+      const container = document.getElementById('archiveFeedContainer');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl border border-rose-200 p-10 text-center space-y-2">
+            <p class="text-sm font-bold text-[#1F1216]">조건에 해당하는 학습내역이 없습니다.</p>
+            <p class="text-xs text-slate-400">상단 생성기에서 AI 학습 노트를 붙여넣어 게시물을 등록해 보세요.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const diffColor = p.difficulty === '심화'
+          ? 'bg-rose-900 text-white'
+          : p.difficulty === '기본'
+            ? 'bg-pink-100 text-rose-800'
+            : 'bg-rose-100 text-rose-700';
+
+        return `
+          <article onclick="openQuizModal('${p.id}')" class="bg-white rounded-2xl border border-rose-200/90 p-4 sm:p-5 shadow-sm hover:border-rose-400 hover:shadow-md hover:shadow-rose-100/60 cursor-pointer transition group">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-2">
+                <!-- 상단 배지 행 -->
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">${p.subject}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${diffColor}">${p.difficulty || '중급'}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">${p.author}</span>
+                  <span class="text-[11px] text-slate-400">${p.createdAt}</span>
+                  ${p.starred ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white">&#9733; 오답/중요</span>' : ''}
+                </div>
+
+                <!-- 게시물 제목 -->
+                <h3 class="text-sm sm:text-base font-black text-[#1F1216] group-hover:text-rose-700 transition-colors leading-snug">
+                  ${p.title}
+                </h3>
+
+                <!-- 1줄 핵심 요약 프리뷰 -->
+                <p class="text-xs text-slate-500 truncate">
+                  ${p.summary[0] || ''}
+                </p>
+              </div>
+
+              <!-- 우측 액션 영역 -->
+              <div class="flex flex-col items-end justify-between self-stretch shrink-0 gap-2">
+                <button type="button" onclick="event.stopPropagation(); togglePostStar('${p.id}')" title="중요/오답 토글" class="w-7 h-7 rounded-full flex items-center justify-center text-sm border transition ${p.starred ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50/70 text-rose-400 border-rose-200 hover:text-rose-600'}">
+                  ${p.starred ? '&#9733;' : '&#9734;'}
+                </button>
+                <span class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white text-xs font-extrabold transition">
+                  문제 풀기 &rarr;
+                </span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function togglePostStar(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (post) {
+        post.starred = !post.starred;
+        persistPosts();
+        renderArchiveFeed();
+        if (state.modal.isOpen && state.modal.postId === postId) {
+          syncModalStarButton(post.starred);
+        }
+        showToast(post.starred ? '★ 오답/중요 복습 목록에 추가되었습니다.' : '중요 표시가 해제되었습니다.');
+      }
+    }
+
+    // 8. CBT 게시물 문제 풀이 모달 로직
+    function openQuizModal(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+
+      state.modal.isOpen = true;
+      state.modal.postId = postId;
+      state.modal.quizMode = 'base';
+      state.modal.selectedOption = null;
+
+      document.getElementById('quizModalOverlay').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderQuizModal();
+    }
+
+    function closeQuizModal() {
+      state.modal.isOpen = false;
+      document.getElementById('quizModalOverlay').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function switchModalQuizMode(mode) {
+      const post = state.posts.find(p => p.id === state.modal.postId);
+      if (!post) return;
+      if (mode === 'applied' && !post.appliedQuiz) {
+        showToast('이 게시물에는 응용 변형 문제가 아직 없습니다.');
+        return;
+      }
+      state.modal.quizMode = mode;
+      state.modal.selectedOption = null;
+      renderQuizModal();
+    }
+
+    function renderQuizModal() {
+      const post = state.posts.find(p => p.id === state.modal.postId);
+      if (!post) return;
+
+      const list = getFilteredPosts().length > 0 ? getFilteredPosts() : state.posts;
+      const curIdx = list.findIndex(item => item.id === post.id);
+
+      document.getElementById('modalSubjectBadge').textContent = post.subject;
+      document.getElementById('modalDiffBadge').textContent = post.difficulty || '중급';
+      document.getElementById('modalMetaText').textContent = `${post.author} · ${post.createdAt}`;
+      document.getElementById('modalPostTitle').textContent = post.title;
+      document.getElementById('modalMemoAuthor').textContent = state.activeUser;
+
+      syncModalStarButton(post.starred);
+
+      // 탭 활성화 스타일
+      const baseBtn = document.getElementById('modalModeBaseBtn');
+      const appliedBtn = document.getElementById('modalModeAppliedBtn');
+      if (state.modal.quizMode === 'base') {
+        baseBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-rose-700 shadow-sm transition';
+        appliedBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-rose-700 transition';
+      } else {
+        appliedBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white shadow-sm transition';
+        baseBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-rose-700 transition';
+      }
+
+      const quiz = state.modal.quizMode === 'applied' && post.appliedQuiz ? post.appliedQuiz : post.baseQuiz;
+      document.getElementById('modalQuizTypeBadge').textContent =
+        state.modal.quizMode === 'applied' ? `응용 변형 · ${quiz.type || '수치·지문 변형'}` : '기존 확인 문제';
+      document.getElementById('modalQuestionText').textContent = quiz.question;
+
+      const numIcons = ['①', '②', '③', '④'];
+      const chosen = state.modal.selectedOption;
+
+      document.getElementById('modalOptionsContainer').innerHTML = quiz.options.map((opt, idx) => {
+        let style = 'border-rose-200/80 bg-white hover:border-rose-400 hover:bg-rose-50/40 text-[#1F1216]';
+        let iconStyle = 'text-rose-400';
+        if (chosen !== null) {
+          if (idx === quiz.answer) {
+            style = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold ring-2 ring-emerald-500/20';
+            iconStyle = 'text-emerald-600';
+          } else if (idx === chosen) {
+            style = 'border-rose-500 bg-rose-100 text-rose-950 font-bold ring-2 ring-rose-500/20';
+            iconStyle = 'text-rose-600';
+          } else {
+            style = 'border-slate-200 bg-slate-50/60 text-slate-400';
+            iconStyle = 'text-slate-300';
+          }
+        }
+        return `
+          <button type="button" onclick="selectModalQuizOption(${idx})" class="w-full text-left p-3.5 rounded-2xl border-2 text-xs sm:text-sm transition flex items-start gap-2.5 ${style}">
+            <span class="font-black ${iconStyle}">${numIcons[idx]}</span>
+            <span class="leading-snug">${opt}</span>
+          </button>
+        `;
+      }).join('');
+
+      const expBox = document.getElementById('modalExplanationBox');
+      if (chosen !== null) {
+        const isCorrect = chosen === quiz.answer;
+        expBox.classList.remove('hidden');
+        expBox.className = isCorrect
+          ? 'p-4 rounded-2xl border border-emerald-300 bg-emerald-50/80 space-y-1.5 fade-in'
+          : 'p-4 rounded-2xl border border-rose-300 bg-rose-50 space-y-1.5 fade-in';
+        document.getElementById('modalGradeHeader').className = isCorrect
+          ? 'text-xs sm:text-sm font-black text-emerald-800'
+          : 'text-xs sm:text-sm font-black text-rose-700';
+        document.getElementById('modalGradeHeader').textContent = isCorrect
+          ? '정답입니다! (핵심 개념 완벽 이해)'
+          : '오답입니다. (★ 오답/중요 복습 목록에 자동 체크되었습니다)';
+        document.getElementById('modalExplanationText').textContent = quiz.explanation;
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      // AI 3줄 핵심 요약
+      document.getElementById('modalSummaryList').innerHTML = post.summary.map(line => `
+        <li class="flex items-start gap-2">
+          <span class="text-rose-500 font-black mt-0.5">&bull;</span>
+          <span>${line}</span>
+        </li>
+      `).join('');
+
+      // 보충 메모
+      const comments = post.comments || [];
+      document.getElementById('modalCommentsList').innerHTML = comments.length > 0
+        ? comments.map(c => `<div class="text-xs text-slate-700 bg-white px-3 py-2 rounded-xl border border-rose-100">${c}</div>`).join('')
+        : `<p class="text-[11px] text-slate-400">아직 등록된 메모가 없습니다.</p>`;
+
+      // 이전/다음 문제 네비게이션
+      const safeIdx = curIdx >= 0 ? curIdx : 0;
+      document.getElementById('modalPositionIndicator').textContent = `${safeIdx + 1} / ${list.length}`;
+      document.getElementById('modalPrevBtn').disabled = safeIdx <= 0;
+      document.getElementById('modalNextBtn').disabled = safeIdx >= list.length - 1;
+    }
+
+    function selectModalQuizOption(idx) {
+      const post = state.posts.find(p => p.id === state.modal.postId);
+      if (!post) return;
+      const quiz = state.modal.quizMode === 'applied' && post.appliedQuiz ? post.appliedQuiz : post.baseQuiz;
+
+      state.modal.selectedOption = idx;
+      if (idx !== quiz.answer && !post.starred) {
+        post.starred = true;
+        persistPosts();
+        renderArchiveFeed();
+      }
+      renderQuizModal();
+    }
+
+    function toggleModalStar() {
+      if (state.modal.postId) {
+        togglePostStar(state.modal.postId);
+      }
+    }
+
+    function syncModalStarButton(starred) {
+      const btn = document.getElementById('modalStarBtn');
+      if (starred) {
+        btn.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-600 text-white border border-rose-600 transition';
+        btn.innerHTML = '&#9733; 오답/중요';
+      } else {
+        btn.className = 'px-3 py-1 rounded-full text-xs font-bold bg-white text-rose-600 border border-rose-200 hover:bg-rose-100 transition';
+        btn.innerHTML = '&#9734; 오답/중요';
+      }
+    }
+
+    function addModalComment() {
+      const input = document.getElementById('modalMemoInput');
+      const text = input.value.trim();
+      if (!text || !state.modal.postId) return;
+      const post = state.posts.find(p => p.id === state.modal.postId);
+      if (post) {
+        if (!post.comments) post.comments = [];
+        post.comments.push(`${state.activeUser}: ${text}`);
+        input.value = '';
+        persistPosts();
+        renderQuizModal();
+        showToast('보충 메모가 등록되었습니다.');
+      }
+    }
+
+    function navigateModalPost(delta) {
+      const list = getFilteredPosts().length > 0 ? getFilteredPosts() : state.posts;
+      const idx = list.findIndex(p => p.id === state.modal.postId);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < list.length) {
+        openQuizModal(list[nextIdx].id);
+      }
+    }
+
+    // 9. 맞춤형 실전 모의고사 출제 및 채점 엔진
+    function selectAllExamSubjects() {
+      document.querySelectorAll('input[name="examSubjectCheck"]').forEach(cb => cb.checked = true);
+    }
+
+    function startMockExam() {
+      const checkedSubjects = Array.from(document.querySelectorAll('input[name="examSubjectCheck"]:checked')).map(cb => cb.value);
+      if (checkedSubjects.length === 0) {
+        showToast('최소 1개 이상의 출제 과목을 선택해 주세요.');
+        return;
+      }
+
+      const mode = document.querySelector('input[name="examProcessMode"]:checked').value;
+      const maxCount = parseInt(document.getElementById('examCountSelect').value, 10);
+
+      let pool = state.posts.filter(p => checkedSubjects.includes(p.subject) && p.baseQuiz);
+      if (pool.length === 0) {
+        showToast('선택한 과목에 출제할 문제가 없습니다.');
+        return;
+      }
+
+      pool = shuffleArray([...pool]).slice(0, maxCount);
+
+      const examItems = pool.map((post, idx) => {
+        const useApplied = mode === 'APPLIED' ? true : mode === 'MIXED' ? idx % 2 === 1 : false;
+        let qSource = post.baseQuiz;
+        let badgeText = '원문';
+
+        if (useApplied && post.appliedQuiz) {
+          qSource = post.appliedQuiz;
+          badgeText = '응용변형';
+        }
+
+        const mapped = qSource.options.map((text, oIdx) => ({ text, isCorrect: oIdx === qSource.answer }));
+        const shuffled = shuffleArray(mapped);
+        const newAnswerIdx = shuffled.findIndex(m => m.isCorrect);
+
+        return {
+          postId: post.id,
+          subject: post.subject,
+          badgeText,
+          variantDetail: useApplied ? (qSource.type || '수치·지문 변형') : '원문 선지 셔플',
+          question: qSource.question,
+          options: shuffled.map(m => m.text),
+          answer: newAnswerIdx,
+          explanation: qSource.explanation
+        };
+      });
+
+      clearInterval(state.exam.timerId);
+      state.exam = {
+        active: true,
+        items: examItems,
+        userAnswers: {},
+        remainingSec: examItems.length * 90,
+        timerId: setInterval(tickExamTimer, 1000)
+      };
+
+      document.getElementById('examBuilderPanel').classList.add('hidden');
+      document.getElementById('examResultView').classList.add('hidden');
+      document.getElementById('examActiveView').classList.remove('hidden');
+
+      const modeLabels = {
+        ORIGINAL: '1) 기존 내용 그대로 출제',
+        APPLIED: '2) 응용 문제 출제 (수치·지문 변형)',
+        MIXED: '3) 실전 혼합 출제'
+      };
+      document.getElementById('activeExamBadge').textContent = modeLabels[mode];
+      document.getElementById('activeExamTitle').textContent = `RI 실전 모의고사 (${examItems.length}문항)`;
+
+      renderExamCards();
+      updateExamTimerUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderExamCards() {
+      const items = state.exam.items;
+      const numIcons = ['①', '②', '③', '④'];
+      document.getElementById('examAnsweredDisplay').textContent = `0/${items.length}`;
+      document.getElementById('examProgressBar').style.width = '0%';
+
+      document.getElementById('examQuestionsList').innerHTML = items.map((item, idx) => `
+        <div class="bg-white rounded-3xl border border-rose-200 p-5 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between flex-wrap gap-1.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-[#1F1216] text-white text-xs font-black">${idx + 1}번</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[11px] font-bold">${item.subject}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${item.badgeText === '응용변형' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                ${item.badgeText}
+              </span>
+            </div>
+            <span class="text-[11px] text-slate-400">${item.variantDetail}</span>
+          </div>
+
+          <p class="text-sm sm:text-base font-bold text-[#1F1216] leading-snug">${item.question}</p>
+
+          <div class="space-y-2">
+            ${item.options.map((opt, oIdx) => `
+              <button type="button" onclick="selectExamChoice(${idx}, ${oIdx})" id="cbt-opt-${idx}-${oIdx}" class="cbt-group-${idx} w-full text-left p-3 rounded-xl border border-slate-200 hover:border-rose-400 bg-slate-50/50 text-xs sm:text-sm text-slate-700 transition flex items-start gap-2.5">
+                <span class="font-bold text-slate-400">${numIcons[oIdx]}</span>
+                <span>${opt}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectExamChoice(qIdx, oIdx) {
+      state.exam.userAnswers[qIdx] = oIdx;
+      document.querySelectorAll(`.cbt-group-${qIdx}`).forEach(btn => {
+        btn.className = `cbt-group-${qIdx} w-full text-left p-3 rounded-xl border border-slate-200 hover:border-rose-400 bg-slate-50/50 text-xs sm:text-sm text-slate-700 transition flex items-start gap-2.5`;
+      });
+      const activeOpt = document.getElementById(`cbt-opt-${qIdx}-${oIdx}`);
+      if (activeOpt) {
+        activeOpt.className = `cbt-group-${qIdx} w-full text-left p-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-xs sm:text-sm font-bold text-rose-950 transition flex items-start gap-2.5`;
+      }
+
+      const answered = Object.keys(state.exam.userAnswers).length;
+      const total = state.exam.items.length;
+      document.getElementById('examAnsweredDisplay').textContent = `${answered}/${total}`;
+      document.getElementById('examProgressBar').style.width = `${Math.round((answered / total) * 100)}%`;
+    }
+
+    function tickExamTimer() {
+      if (!state.exam.active) return;
+      state.exam.remainingSec--;
+      if (state.exam.remainingSec <= 0) {
+        showToast('시험 시간이 종료되어 자동 채점합니다.');
+        gradeMockExam();
+        return;
+      }
+      updateExamTimerUI();
+    }
+
+    function updateExamTimerUI() {
+      const s = Math.max(0, state.exam.remainingSec);
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      document.getElementById('examTimerDisplay').textContent = `${mm}:${ss}`;
+    }
+
+    function abortExam() {
+      clearInterval(state.exam.timerId);
+      state.exam.active = false;
+      resetExamBuilder();
+    }
+
+    function resetExamBuilder() {
+      document.getElementById('examActiveView').classList.add('hidden');
+      document.getElementById('examResultView').classList.add('hidden');
+      document.getElementById('examBuilderPanel').classList.remove('hidden');
+    }
+
+    function gradeMockExam() {
+      clearInterval(state.exam.timerId);
+      state.exam.active = false;
+
+      const items = state.exam.items;
+      let correct = 0;
+      const bySubject = {};
+
+      items.forEach((item, idx) => {
+        if (!bySubject[item.subject]) bySubject[item.subject] = { total: 0, right: 0 };
+        bySubject[item.subject].total++;
+
+        const pick = state.exam.userAnswers[idx];
+        if (pick === item.answer) {
+          correct++;
+          bySubject[item.subject].right++;
+        } else {
+          const post = state.posts.find(p => p.id === item.postId);
+          if (post) post.starred = true;
+        }
+      });
+
+      persistPosts();
+
+      const score = Math.round((correct / items.length) * 100);
+      document.getElementById('resultFinalScore').textContent = `${score}점 (${correct} / ${items.length} 정답)`;
+
+      const passEl = document.getElementById('resultPassStatus');
+      if (score >= 60) {
+        passEl.textContent = '합격 기준 충족 (60점 이상)';
+        passEl.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
+      } else {
+        passEl.textContent = '기준 미달 · 오답 문항이 ★ 오답/중요 목록에 자동 저장됨';
+        passEl.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800';
+      }
+
+      document.getElementById('resultSubjectBars').innerHTML = Object.entries(bySubject).map(([subj, stat]) => {
+        const pct = Math.round((stat.right / stat.total) * 100);
+        return `
+          <div class="p-3.5 rounded-2xl bg-rose-50/50 border border-rose-100 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-[#1F1216]">${subj}</span>
+              <span class="font-black ${pct >= 60 ? 'text-emerald-700' : 'text-rose-600'}">${stat.right}/${stat.total} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-rose-100 rounded-full overflow-hidden">
+              <div class="h-full ${pct >= 60 ? 'bg-emerald-500' : 'bg-rose-500'}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const numIcons = ['①', '②', '③', '④'];
+      document.getElementById('examReviewCards').innerHTML = items.map((item, idx) => {
+        const pick = state.exam.userAnswers[idx];
+        const ok = pick === item.answer;
+        return `
+          <div class="bg-white rounded-2xl border ${ok ? 'border-emerald-200' : 'border-rose-300'} p-4 shadow-sm space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-1">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold ${ok ? 'text-emerald-700' : 'text-rose-600'}">
+                  ${idx + 1}번 · ${ok ? '정답 (O)' : '오답 (X) · ★ 오답북 자동저장'}
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.badgeText === '응용변형' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">
+                  ${item.badgeText}
+                </span>
+              </div>
+              <span class="text-[11px] text-slate-400">${item.subject}</span>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-[#1F1216]">${item.question}</p>
+            <div class="text-xs bg-slate-50 p-3 rounded-xl space-y-1">
+              <p class="text-slate-600">선택 답안: <strong>${pick !== undefined ? numIcons[pick] + ' ' + item.options[pick] : '미선택'}</strong></p>
+              <p class="text-emerald-800">정답: <strong>${numIcons[item.answer]} ${item.options[item.answer]}</strong></p>
+              <p class="text-slate-700 pt-1 border-t border-slate-200 mt-1">${item.explanation}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('examActiveView').classList.add('hidden');
+      document.getElementById('examResultView').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 10. JSON 백업 / 복사 / 복원
+    function downloadQuizDbJson() {
+      const blob = new Blob([JSON.stringify(state.posts, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'quiz_db.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('quiz_db.json 파일이 다운로드되었습니다.');
+    }
+
+    function copyQuizDbJson() {
+      const ta = document.createElement('textarea');
+      ta.value = JSON.stringify(state.posts, null, 2);
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {}
+      document.body.removeChild(ta);
+      showToast('전체 학습내역 JSON이 클립보드에 복사되었습니다.');
+    }
+
+    function uploadQuizDbJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid JSON array');
+          state.posts = parsed;
+          persistPosts();
+          renderAll();
+          showToast(`총 ${parsed.length}건의 학습내역을 불러왔습니다.`);
+        } catch (err) {
+          showToast('올바른 quiz_db.json 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function restoreDefaultArchive() {
+      state.posts = JSON.parse(JSON.stringify(INITIAL_POSTS));
+      persistPosts();
+      renderAll();
+      showToast('초기 샘플 학습내역 8건으로 복원되었습니다.');
+    }
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>
