@@ -12,8 +12,8 @@
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center">RI</div>
         <div>
-          <h1 class="font-bold text-lg leading-none">RI:LAB <span id="ddayBadge" class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full ml-1">일정 미설정</span></h1>
-          <p class="text-xs text-slate-500 mt-0.5">방사성동위원소취급자일반면허 2인 공동 플랫폼</p>
+          <h1 class="font-bold text-lg leading-none">RI:LAB <span id="ddayBadge" class="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-full ml-1">RI 시험 (3/28)</span></h1>
+          <p class="text-xs text-slate-500 mt-0.5">2027-1 방사성동위원소취급자일반면허시험 2인 공동 플랫폼</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -103,44 +103,21 @@
       <div id="wrongList" class="space-y-4"></div>
     </section>
 
-    <!-- 4. 학습달력 & RI 시험일정 -->
-    <section id="view-calendar" class="hidden space-y-4">
-      <!-- RI 시험 일정 설정 바 -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="font-bold text-sm">📌 RI 면허시험 공식 일정 설정 (2인 공유)</h3>
-            <p class="text-xs text-slate-500">KINS 한국원자력안전기술원 공고 기준 접수기간과 시험일을 입력하면 달력과 D-Day에 자동 반영됩니다.</p>
-          </div>
-          <a href="https://license.kins.re.kr" target="_blank" class="text-xs font-semibold text-indigo-600 hover:underline">🔗 KINS 자격시험 공고 확인</a>
+    <!-- 4. 학습달력 -->
+    <section id="view-calendar" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="calMonthTitle" class="font-bold text-lg"></h2>
+          <button onclick="jumpToRegMonth()" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold hover:bg-sky-100">📝 접수(2.04~2.12)</button>
+          <button onclick="jumpToExamMonth()" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">🎯 시험(3.28)</button>
         </div>
-        <div class="grid sm:grid-cols-4 gap-3 text-xs">
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">원서접수 시작일</label>
-            <input type="date" id="regStartInput" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">원서접수 마감일</label>
-            <input type="date" id="regEndInput" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">RI 시험일 (D-Day)</label>
-            <input type="date" id="examDateInput" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
-          </div>
-          <div class="flex items-end">
-            <button onclick="saveSchedule()" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">일정 저장·달력 반영</button>
-          </div>
+        <div class="flex gap-2">
+          <button onclick="changeMonth(-1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">◀ 이전달</button>
+          <button onclick="changeMonth(1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">다음달 ▶</button>
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-          <h2 id="calMonthTitle" class="font-bold text-lg"></h2>
-          <div class="flex gap-2">
-            <button onclick="changeMonth(-1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">◀ 이전달</button>
-            <button onclick="changeMonth(1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">다음달 ▶</button>
-          </div>
-        </div>
+      <div>
         <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400 pb-2">
           <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-indigo-500">토</div>
         </div>
@@ -150,8 +127,12 @@
   </main>
 
   <script>
+    const RI_REG_START = '2027-02-04';
+    const RI_REG_END = '2027-02-12';
+    const RI_EXAM_DATE = '2027-03-28';
+
     let currentUser = localStorage.getItem('rilab_user') || '토리';
-    let appState = { cards: [], wrongNotes: [], schedule: {} };
+    let appState = { cards: [], wrongNotes: [] };
     let currentFilter = 'ALL';
     let wrongUserFilter = 'ALL';
     let selectedImages = [];
@@ -185,12 +166,8 @@
         const data = await res.json();
         appState = {
           cards: data.cards || [],
-          wrongNotes: data.wrongNotes || [],
-          schedule: data.schedule || {}
+          wrongNotes: data.wrongNotes || []
         };
-        document.getElementById('regStartInput').value = appState.schedule.regStart || '';
-        document.getElementById('regEndInput').value = appState.schedule.regEnd || '';
-        document.getElementById('examDateInput').value = appState.schedule.examDate || '';
         s.textContent = '● 동기화 완료';
         renderAll();
       } catch (e) {
@@ -210,17 +187,6 @@
       renderAll();
     }
 
-    async function saveSchedule() {
-      appState.schedule = {
-        regStart: document.getElementById('regStartInput').value,
-        regEnd: document.getElementById('regEndInput').value,
-        examDate: document.getElementById('examDateInput').value
-      };
-      await saveState();
-      alert('RI 시험 일정이 저장되어 달력에 반영되었습니다.');
-    }
-
-    // 다중 이미지 압축(최대 폭 1400px) 후 배열에 추가
     function compressImage(file) {
       return new Promise(resolve => {
         const reader = new FileReader();
@@ -470,20 +436,20 @@
     }
 
     function changeMonth(d) { calDate.setMonth(calDate.getMonth() + d); renderCalendar(); }
+    function jumpToRegMonth() { calDate = new Date(2027, 1, 1); renderCalendar(); }
+    function jumpToExamMonth() { calDate = new Date(2027, 2, 1); renderCalendar(); }
 
     function updateDday() {
       const badge = document.getElementById('ddayBadge');
-      const examDate = appState.schedule?.examDate;
-      if (!examDate) { badge.textContent = '📅 시험일 설정필요'; return; }
-      const diff = Math.ceil((new Date(examDate) - new Date().setHours(0,0,0,0)) / 86400000);
-      badge.textContent = diff > 0 ? `RI 시험 D-${diff}` : (diff === 0 ? '🔥 RI 시험 D-DAY' : `시험 종료 (+${Math.abs(diff)}일)`);
+      const diff = Math.ceil((new Date(RI_EXAM_DATE) - new Date().setHours(0,0,0,0)) / 86400000);
+      badge.textContent = diff > 0 ? `2027-1 RI시험(3/28) D-${diff}` : (diff === 0 ? '🔥 RI 시험 D-DAY' : `RI 시험 완료`);
     }
 
     function renderCalendar() {
       const y = calDate.getFullYear(), m = calDate.getMonth();
-      document.getElementById('calMonthTitle').textContent = `${y}년 ${m + 1}월 학습 및 시험 일정`;
+      document.getElementById('calMonthTitle').textContent = `${y}년 ${m + 1}월 학습 달력`;
+
       const first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
-      const { regStart, regEnd, examDate } = appState.schedule || {};
       let html = '';
       for (let i = 0; i < first; i++) html += `<div class="h-24 rounded-xl bg-slate-50/50"></div>`;
       for (let d = 1; d <= last; d++) {
@@ -495,16 +461,18 @@
           if (q.solvedBy?.['또또']?.date === ds) t2++;
         }));
 
-        const isExam = examDate && ds === examDate;
-        const isReg = regStart && regEnd && ds >= regStart && ds <= regEnd;
-        const borderClass = isExam ? 'border-rose-500 ring-2 ring-rose-200 bg-rose-50/40' : (isReg ? 'border-sky-300 bg-sky-50/30' : 'border-slate-200 bg-white');
+        const isExam = ds === RI_EXAM_DATE;
+        const isReg = ds >= RI_REG_START && ds <= RI_REG_END;
+        const borderClass = isExam
+          ? 'border-rose-500 ring-2 ring-rose-200 bg-rose-50/50'
+          : (isReg ? 'border-sky-400 bg-sky-50/40' : 'border-slate-200 bg-white');
 
         html += `
           <div class="h-24 rounded-xl border ${borderClass} p-1.5 flex flex-col justify-between overflow-hidden">
             <div class="flex justify-between items-center">
-              <span class="text-xs font-bold ${isExam ? 'text-rose-600' : ''}">${d}</span>
-              ${isExam ? '<span class="text-[9px] font-extrabold bg-rose-600 text-white px-1 rounded">RI시험</span>' : ''}
-              ${!isExam && isReg ? '<span class="text-[9px] font-bold bg-sky-600 text-white px-1 rounded">접수</span>' : ''}
+              <span class="text-xs font-bold ${isExam ? 'text-rose-600' : (isReg ? 'text-sky-700' : '')}">${d}</span>
+              ${isExam ? '<span class="text-[9px] font-extrabold bg-rose-600 text-white px-1.5 py-0.5 rounded">🎯 RI시험</span>' : ''}
+              ${!isExam && isReg ? '<span class="text-[9px] font-extrabold bg-sky-600 text-white px-1.5 py-0.5 rounded">📝 원서접수</span>' : ''}
             </div>
             <div class="space-y-0.5 text-[10px] leading-tight">
               ${cc ? `<div class="bg-indigo-50 text-indigo-700 px-1 rounded truncate">출제 ${cc}건</div>` : ''}
@@ -513,7 +481,7 @@
             </div>
           </div>`;
       }
-      grid.innerHTML = html;
+      document.getElementById('calendarGrid').innerHTML = html;
     }
 
     function renderAll() {
