@@ -12,8 +12,8 @@
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center">RI</div>
         <div>
-          <h1 class="font-bold text-lg leading-none">RI:LAB <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full ml-1">2인 실시간 동기화</span></h1>
-          <p class="text-xs text-slate-500 mt-0.5">방사성동위원소취급자일반면허 AI 이론·문제 플랫폼</p>
+          <h1 class="font-bold text-lg leading-none">RI:LAB <span id="ddayBadge" class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full ml-1">일정 미설정</span></h1>
+          <p class="text-xs text-slate-500 mt-0.5">방사성동위원소취급자일반면허 2인 공동 플랫폼</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -39,8 +39,8 @@
     <!-- 1. AI 이론·출제 -->
     <section id="view-upload" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
       <div>
-        <h2 class="text-lg font-bold">이론 사진·텍스트로 AI 문제 자동 출제</h2>
-        <p class="text-sm text-slate-500 mt-1">교재 사진이나 이론 내용을 입력하면 핵심 요약과 4지선다 4문항(개념 2 + 응용·함정 2)을 생성합니다.</p>
+        <h2 class="text-lg font-bold">다중 이론 사진·텍스트 AI 자동 출제</h2>
+        <p class="text-sm text-slate-500 mt-1">사진을 여러 장 선택할 수 있으며, 첨부된 이론 분량과 개념 수에 맞춰 AI가 3~10문제를 유동적으로 출제합니다.</p>
       </div>
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
@@ -53,19 +53,25 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">이론 사진 첨부 (선택)</label>
-          <input type="file" id="imageInput" accept="image/*" onchange="previewImage(event)" class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700" />
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">이론 사진 첨부 (여러 장 동시 선택 가능)</label>
+          <input type="file" id="imageInput" accept="image/*" multiple onchange="handleImages(event)" class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700" />
         </div>
       </div>
-      <div id="imagePreviewWrap" class="hidden">
-        <img id="imagePreview" class="max-h-60 rounded-xl border border-slate-200 object-contain" />
+
+      <div id="previewContainer" class="hidden space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="imgCountLabel" class="text-xs font-bold text-indigo-600"></span>
+          <button onclick="clearImages()" class="text-xs text-rose-500 hover:underline">전체 사진 지우기</button>
+        </div>
+        <div id="imagePreviewGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
       </div>
+
       <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1.5">이론 텍스트 또는 핵심 메모</label>
-        <textarea id="textInput" rows="4" placeholder="예: 반감기 T1/2 = ln2 / λ, 방사평형 성립 조건 등..." class="w-full rounded-xl border border-slate-300 p-3.5 text-sm"></textarea>
+        <label class="block text-xs font-semibold text-slate-600 mb-1.5">이론 텍스트 또는 추가 메모</label>
+        <textarea id="textInput" rows="4" placeholder="사진 외에 추가로 강조할 공식이나 이론 내용을 적어주세요..." class="w-full rounded-xl border border-slate-300 p-3.5 text-sm"></textarea>
       </div>
       <button onclick="generateFromAI()" id="generateBtn" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm">
-        ✨ AI 이론 분석 및 4문제 출제하기
+        ✨ AI 이론 분량 분석 및 맞춤 문제 출제하기
       </button>
     </section>
 
@@ -97,29 +103,58 @@
       <div id="wrongList" class="space-y-4"></div>
     </section>
 
-    <!-- 4. 학습달력 -->
-    <section id="view-calendar" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-      <div class="flex items-center justify-between mb-4">
-        <h2 id="calMonthTitle" class="font-bold text-lg"></h2>
-        <div class="flex gap-2">
-          <button onclick="changeMonth(-1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">◀ 이전달</button>
-          <button onclick="changeMonth(1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">다음달 ▶</button>
+    <!-- 4. 학습달력 & RI 시험일정 -->
+    <section id="view-calendar" class="hidden space-y-4">
+      <!-- RI 시험 일정 설정 바 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm">📌 RI 면허시험 공식 일정 설정 (2인 공유)</h3>
+            <p class="text-xs text-slate-500">KINS 한국원자력안전기술원 공고 기준 접수기간과 시험일을 입력하면 달력과 D-Day에 자동 반영됩니다.</p>
+          </div>
+          <a href="https://license.kins.re.kr" target="_blank" class="text-xs font-semibold text-indigo-600 hover:underline">🔗 KINS 자격시험 공고 확인</a>
+        </div>
+        <div class="grid sm:grid-cols-4 gap-3 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">원서접수 시작일</label>
+            <input type="date" id="regStartInput" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">원서접수 마감일</label>
+            <input type="date" id="regEndInput" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">RI 시험일 (D-Day)</label>
+            <input type="date" id="examDateInput" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+          </div>
+          <div class="flex items-end">
+            <button onclick="saveSchedule()" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">일정 저장·달력 반영</button>
+          </div>
         </div>
       </div>
-      <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400 pb-2">
-        <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-indigo-500">토</div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="calMonthTitle" class="font-bold text-lg"></h2>
+          <div class="flex gap-2">
+            <button onclick="changeMonth(-1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">◀ 이전달</button>
+            <button onclick="changeMonth(1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">다음달 ▶</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400 pb-2">
+          <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-indigo-500">토</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
       </div>
-      <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
     </section>
   </main>
 
   <script>
     let currentUser = localStorage.getItem('rilab_user') || '토리';
-    let appState = { cards: [], wrongNotes: [] };
+    let appState = { cards: [], wrongNotes: [], schedule: {} };
     let currentFilter = 'ALL';
     let wrongUserFilter = 'ALL';
-    let selectedImageBase64 = null;
-    let selectedMimeType = null;
+    let selectedImages = [];
     let calDate = new Date();
 
     function setUser(name) {
@@ -148,7 +183,14 @@
       try {
         const res = await fetch('/api/data');
         const data = await res.json();
-        appState = { cards: data.cards || [], wrongNotes: data.wrongNotes || [] };
+        appState = {
+          cards: data.cards || [],
+          wrongNotes: data.wrongNotes || [],
+          schedule: data.schedule || {}
+        };
+        document.getElementById('regStartInput').value = appState.schedule.regStart || '';
+        document.getElementById('regEndInput').value = appState.schedule.regEnd || '';
+        document.getElementById('examDateInput').value = appState.schedule.examDate || '';
         s.textContent = '● 동기화 완료';
         renderAll();
       } catch (e) {
@@ -168,31 +210,95 @@
       renderAll();
     }
 
-    function previewImage(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      selectedMimeType = file.type;
-      const reader = new FileReader();
-      reader.onload = () => {
-        document.getElementById('imagePreview').src = reader.result;
-        document.getElementById('imagePreviewWrap').classList.remove('hidden');
-        selectedImageBase64 = reader.result.split(',')[1];
+    async function saveSchedule() {
+      appState.schedule = {
+        regStart: document.getElementById('regStartInput').value,
+        regEnd: document.getElementById('regEndInput').value,
+        examDate: document.getElementById('examDateInput').value
       };
-      reader.readAsDataURL(file);
+      await saveState();
+      alert('RI 시험 일정이 저장되어 달력에 반영되었습니다.');
+    }
+
+    // 다중 이미지 압축(최대 폭 1400px) 후 배열에 추가
+    function compressImage(file) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 1400;
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            resolve({ preview: dataUrl, base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleImages(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      for (const f of files) {
+        if (selectedImages.length >= 8) { alert('한 번에 최대 8장까지 첨부 가능합니다.'); break; }
+        const compressed = await compressImage(f);
+        selectedImages.push(compressed);
+      }
+      e.target.value = '';
+      renderImagePreviews();
+    }
+
+    function removeSingleImage(idx) {
+      selectedImages.splice(idx, 1);
+      renderImagePreviews();
+    }
+
+    function clearImages() {
+      selectedImages = [];
+      renderImagePreviews();
+    }
+
+    function renderImagePreviews() {
+      const wrap = document.getElementById('previewContainer');
+      const grid = document.getElementById('imagePreviewGrid');
+      const label = document.getElementById('imgCountLabel');
+      if (!selectedImages.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      const est = selectedImages.length === 1 ? '3~4문제' : (selectedImages.length <= 3 ? '5~7문제' : '8~10문제');
+      label.textContent = `첨부된 이론 사진 ${selectedImages.length}장 (예상 출제량: ${est})`;
+      grid.innerHTML = selectedImages.map((img, i) => `
+        <div class="relative group">
+          <img src="${img.preview}" class="h-24 w-full object-cover rounded-lg border border-slate-200" />
+          <button onclick="removeSingleImage(${i})" class="absolute top-1 right-1 bg-slate-900/80 text-white text-[10px] px-1.5 py-0.5 rounded">✕</button>
+        </div>
+      `).join('');
     }
 
     async function generateFromAI() {
       const textInput = document.getElementById('textInput').value.trim();
       const subject = document.getElementById('subjectSelect').value;
-      if (!selectedImageBase64 && !textInput) return alert('이론 사진을 첨부하거나 내용을 입력해 주세요.');
+      if (!selectedImages.length && !textInput) return alert('이론 사진을 첨부하거나 내용을 입력해 주세요.');
       const btn = document.getElementById('generateBtn');
       btn.disabled = true;
-      btn.textContent = '⏳ AI가 이론 분석 및 4문제 출제 중 (약 10초)...';
+      btn.textContent = `⏳ AI가 자료(${selectedImages.length}장) 분량을 분석해 맞춤 출제 중...`;
       try {
         const res = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ imageBase64: selectedImageBase64, mimeType: selectedMimeType, textInput, subject })
+          body: JSON.stringify({
+            images: selectedImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })),
+            textInput,
+            subject
+          })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || '출제 오류');
@@ -207,15 +313,13 @@
         });
         await saveState();
         document.getElementById('textInput').value = '';
-        document.getElementById('imageInput').value = '';
-        document.getElementById('imagePreviewWrap').classList.add('hidden');
-        selectedImageBase64 = null;
+        clearImages();
         switchTab('bank');
       } catch (err) {
         alert('오류: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '✨ AI 이론 분석 및 4문제 출제하기';
+        btn.textContent = '✨ AI 이론 분량 분석 및 맞춤 문제 출제하기';
       }
     }
 
@@ -286,7 +390,7 @@
           <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
               <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${card.subject}</span>
-              <span class="text-xs text-slate-400 ml-2">${card.date} · ${card.author}</span>
+              <span class="text-xs text-slate-400 ml-2">${card.date} · ${card.author} · 총 ${card.questions.length}문항</span>
               <h3 class="text-lg font-bold mt-1.5">${card.title}</h3>
             </div>
             <div class="flex gap-2">
@@ -367,12 +471,21 @@
 
     function changeMonth(d) { calDate.setMonth(calDate.getMonth() + d); renderCalendar(); }
 
+    function updateDday() {
+      const badge = document.getElementById('ddayBadge');
+      const examDate = appState.schedule?.examDate;
+      if (!examDate) { badge.textContent = '📅 시험일 설정필요'; return; }
+      const diff = Math.ceil((new Date(examDate) - new Date().setHours(0,0,0,0)) / 86400000);
+      badge.textContent = diff > 0 ? `RI 시험 D-${diff}` : (diff === 0 ? '🔥 RI 시험 D-DAY' : `시험 종료 (+${Math.abs(diff)}일)`);
+    }
+
     function renderCalendar() {
       const y = calDate.getFullYear(), m = calDate.getMonth();
-      document.getElementById('calMonthTitle').textContent = `${y}년 ${m + 1}월 학습 기록`;
+      document.getElementById('calMonthTitle').textContent = `${y}년 ${m + 1}월 학습 및 시험 일정`;
       const first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
+      const { regStart, regEnd, examDate } = appState.schedule || {};
       let html = '';
-      for (let i = 0; i < first; i++) html += `<div class="h-20 rounded-xl bg-slate-50/50"></div>`;
+      for (let i = 0; i < first; i++) html += `<div class="h-24 rounded-xl bg-slate-50/50"></div>`;
       for (let d = 1; d <= last; d++) {
         const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const cc = appState.cards.filter(c => c.date === ds).length;
@@ -381,14 +494,32 @@
           if (q.solvedBy?.['토리']?.date === ds) t1++;
           if (q.solvedBy?.['또또']?.date === ds) t2++;
         }));
-        html += `<div class="h-20 rounded-xl border border-slate-200 p-1.5 flex flex-col justify-between bg-white"><span class="text-xs font-bold">${d}</span><div class="space-y-0.5 text-[10px]">${cc ? `<div class="bg-indigo-50 text-indigo-700 px-1 rounded">출제 ${cc}건</div>` : ''}${t1 ? `<div class="bg-emerald-50 text-emerald-700 px-1 rounded">토리 ${t1}문</div>` : ''}${t2 ? `<div class="bg-amber-50 text-amber-700 px-1 rounded">또또 ${t2}문</div>` : ''}</div></div>`;
+
+        const isExam = examDate && ds === examDate;
+        const isReg = regStart && regEnd && ds >= regStart && ds <= regEnd;
+        const borderClass = isExam ? 'border-rose-500 ring-2 ring-rose-200 bg-rose-50/40' : (isReg ? 'border-sky-300 bg-sky-50/30' : 'border-slate-200 bg-white');
+
+        html += `
+          <div class="h-24 rounded-xl border ${borderClass} p-1.5 flex flex-col justify-between overflow-hidden">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold ${isExam ? 'text-rose-600' : ''}">${d}</span>
+              ${isExam ? '<span class="text-[9px] font-extrabold bg-rose-600 text-white px-1 rounded">RI시험</span>' : ''}
+              ${!isExam && isReg ? '<span class="text-[9px] font-bold bg-sky-600 text-white px-1 rounded">접수</span>' : ''}
+            </div>
+            <div class="space-y-0.5 text-[10px] leading-tight">
+              ${cc ? `<div class="bg-indigo-50 text-indigo-700 px-1 rounded truncate">출제 ${cc}건</div>` : ''}
+              ${t1 ? `<div class="bg-emerald-50 text-emerald-700 px-1 rounded truncate">토리 ${t1}문</div>` : ''}
+              ${t2 ? `<div class="bg-amber-50 text-amber-700 px-1 rounded truncate">또또 ${t2}문</div>` : ''}
+            </div>
+          </div>`;
       }
-      document.getElementById('calendarGrid').innerHTML = html;
+      grid.innerHTML = html;
     }
 
     function renderAll() {
       document.getElementById('cardCount').textContent = appState.cards.length;
       document.getElementById('wrongCount').textContent = appState.wrongNotes.length;
+      updateDday();
       renderBank();
       renderWrong();
       renderCalendar();
