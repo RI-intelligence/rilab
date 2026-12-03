@@ -10,155 +10,176 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen font-sans">
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-indigo-600 text-white font-bold text-sm flex items-center justify-center">RI</div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <h1 class="font-bold text-base sm:text-lg leading-none">RI:LAB</h1>
-            <span id="ddayBadge" class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full whitespace-nowrap">RI 시험(3/28)</span>
+  <!-- 잠금 화면 오버레이 -->
+  <div id="lockScreen" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-bold text-lg flex items-center justify-center mx-auto">RI</div>
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">RI:LAB 비공개 학습실</h2>
+        <p class="text-xs text-slate-500 mt-1">토리 · 또또 전용 공간입니다. 접속 비밀번호를 입력하세요.</p>
+      </div>
+      <form onsubmit="submitAccessCode(event)" class="space-y-3">
+        <input type="password" id="accessCodeInput" placeholder="비밀번호 입력 (영문·숫자·특수문자)" required class="w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-sm font-semibold focus:outline-none focus:border-indigo-600" />
+        <p id="lockErrorMsg" class="hidden text-xs text-rose-600 font-semibold"></p>
+        <button type="submit" id="unlockBtn" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
+          🔓 입장하기
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 메인 앱 영역 (인증 통과 후 표시) -->
+  <div id="appShell" class="hidden">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-indigo-600 text-white font-bold text-sm flex items-center justify-center">RI</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h1 class="font-bold text-base sm:text-lg leading-none">RI:LAB</h1>
+              <span id="ddayBadge" class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full whitespace-nowrap">RI 시험(3/28)</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1 truncate">2027-1 방사성동위원소취급자일반면허 2인 공동 플랫폼</p>
           </div>
-          <p class="text-[11px] text-slate-500 mt-1 truncate">2027-1 방사성동위원소취급자일반면허 2인 공동 플랫폼</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="syncStatus" class="hidden sm:inline-block text-xs text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full font-medium">● 동기화 완료</span>
+          <span id="syncDot" class="sm:hidden w-2.5 h-2.5 rounded-full bg-emerald-500" title="동기화 완료"></span>
+          <div class="flex bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+            <button onclick="setUser('토리')" id="user-토리" class="px-2.5 py-1 rounded-md transition whitespace-nowrap">토리</button>
+            <button onclick="setUser('또또')" id="user-또또" class="px-2.5 py-1 rounded-md transition whitespace-nowrap">또또</button>
+          </div>
+          <button onclick="lockApp()" title="잠금" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs">🔒</button>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <span id="syncStatus" class="hidden sm:inline-block text-xs text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full font-medium">● 동기화 완료</span>
-        <span id="syncDot" class="sm:hidden w-2.5 h-2.5 rounded-full bg-emerald-500" title="동기화 완료"></span>
-        <div class="flex bg-slate-100 p-1 rounded-lg text-xs font-semibold">
-          <button onclick="setUser('토리')" id="user-토리" class="px-2.5 py-1 rounded-md transition whitespace-nowrap">토리</button>
-          <button onclick="setUser('또또')" id="user-또또" class="px-2.5 py-1 rounded-md transition whitespace-nowrap">또또</button>
-        </div>
-      </div>
-    </div>
-  </header>
+    </header>
 
-  <nav class="max-w-5xl mx-auto px-3 sm:px-4 pt-3.5">
-    <div class="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm text-xs sm:text-sm font-semibold">
-      <button onclick="switchTab('upload')" id="tab-upload" class="py-2 rounded-lg bg-indigo-600 text-white transition">📸 이론·출제</button>
-      <button onclick="switchTab('bank')" id="tab-bank" class="py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">📚 문제게시판 (<span id="cardCount">0</span>)</button>
-      <button onclick="switchTab('wrong')" id="tab-wrong" class="py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">🎯 오답노트 (<span id="wrongCount">0</span>)</button>
-      <button onclick="switchTab('calendar')" id="tab-calendar" class="py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">📅 학습달력</button>
-    </div>
-  </nav>
-
-  <main class="max-w-5xl mx-auto px-3 sm:px-4 py-5">
-    <!-- 1. AI 이론·출제 -->
-    <section id="view-upload" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
-      <div>
-        <h2 class="text-lg font-bold">다중 이론 사진·텍스트 AI 자동 출제</h2>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">사진을 여러 장 선택하면 분량과 개념 수에 맞춰 AI가 3~10문제를 출제하고 문제게시판에 새 글로 등록합니다.</p>
+    <nav class="max-w-5xl mx-auto px-3 sm:px-4 pt-3.5">
+      <div class="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm text-xs sm:text-sm font-semibold">
+        <button onclick="switchTab('upload')" id="tab-upload" class="py-2 rounded-lg bg-indigo-600 text-white transition">📸 이론·출제</button>
+        <button onclick="switchTab('bank')" id="tab-bank" class="py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">📚 문제게시판 (<span id="cardCount">0</span>)</button>
+        <button onclick="switchTab('wrong')" id="tab-wrong" class="py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">🎯 오답노트 (<span id="wrongCount">0</span>)</button>
+        <button onclick="switchTab('calendar')" id="tab-calendar" class="py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">📅 학습달력</button>
       </div>
-      <div class="grid sm:grid-cols-2 gap-4">
+    </nav>
+
+    <main class="max-w-5xl mx-auto px-3 sm:px-4 py-5">
+      <!-- 1. AI 이론·출제 -->
+      <section id="view-upload" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">과목 선택</label>
-          <select id="subjectSelect" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
-            <option value="원자력이론">1과목: 원자력이론</option>
-            <option value="방사선취급기술">2과목: 방사선취급기술</option>
-            <option value="방사선장해방어">3과목: 방사선장해방어</option>
-            <option value="원자력관계법령">4과목: 원자력관계법령</option>
-          </select>
+          <h2 class="text-lg font-bold">다중 이론 사진·텍스트 AI 자동 출제</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">사진을 여러 장 선택하면 분량과 개념 수에 맞춰 AI가 3~10문제를 출제하고 문제게시판에 새 글로 등록합니다.</p>
         </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">과목 선택</label>
+            <select id="subjectSelect" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+              <option value="원자력이론">1과목: 원자력이론</option>
+              <option value="방사선취급기술">2과목: 방사선취급기술</option>
+              <option value="방사선장해방어">3과목: 방사선장해방어</option>
+              <option value="원자력관계법령">4과목: 원자력관계법령</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">이론 사진 첨부 (여러 장 동시 선택 가능)</label>
+            <input type="file" id="imageInput" accept="image/*" multiple onchange="handleImages(event)" class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700" />
+          </div>
+        </div>
+
+        <div id="previewContainer" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="imgCountLabel" class="text-xs font-bold text-indigo-600"></span>
+            <button onclick="clearImages()" class="text-xs text-rose-500 hover:underline">전체 사진 지우기</button>
+          </div>
+          <div id="imagePreviewGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+        </div>
+
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">이론 사진 첨부 (여러 장 동시 선택 가능)</label>
-          <input type="file" id="imageInput" accept="image/*" multiple onchange="handleImages(event)" class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700" />
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">이론 텍스트 또는 추가 메모</label>
+          <textarea id="textInput" rows="4" placeholder="사진 외에 추가로 강조할 공식이나 이론 내용을 적어주세요..." class="w-full rounded-xl border border-slate-300 p-3.5 text-sm"></textarea>
         </div>
-      </div>
+        <button onclick="generateFromAI()" id="generateBtn" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm">
+          ✨ AI 이론 분량 분석 및 게시글 등록하기
+        </button>
+      </section>
 
-      <div id="previewContainer" class="hidden space-y-2">
-        <div class="flex items-center justify-between">
-          <span id="imgCountLabel" class="text-xs font-bold text-indigo-600"></span>
-          <button onclick="clearImages()" class="text-xs text-rose-500 hover:underline">전체 사진 지우기</button>
+      <!-- 2. 문제게시판 (목록 + 상세 보기) -->
+      <section id="view-bank" class="hidden space-y-4">
+        <div id="boardListView" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-1.5 flex-wrap">
+              <button onclick="filterBank('ALL')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">전체</button>
+              <button onclick="filterBank('원자력이론')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">원자력이론</button>
+              <button onclick="filterBank('방사선취급기술')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">방사선취급기술</button>
+              <button onclick="filterBank('방사선장해방어')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">방사선장해방어</button>
+              <button onclick="filterBank('원자력관계법령')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">원자력관계법령</button>
+            </div>
+            <button onclick="loadState()" class="text-xs font-semibold text-indigo-600 hover:underline">🔄 새로고침</button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="hidden sm:grid sm:grid-cols-12 bg-slate-50 border-b border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-500">
+              <div class="col-span-2">과목</div>
+              <div class="col-span-5">이론 주제 (게시물)</div>
+              <div class="col-span-3 text-center">풀이 현황</div>
+              <div class="col-span-2 text-right">등록일 · 작성</div>
+            </div>
+            <div id="bankBoardRows" class="divide-y divide-slate-100"></div>
+          </div>
         </div>
-        <div id="imagePreviewGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
-      </div>
 
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1.5">이론 텍스트 또는 추가 메모</label>
-        <textarea id="textInput" rows="4" placeholder="사진 외에 추가로 강조할 공식이나 이론 내용을 적어주세요..." class="w-full rounded-xl border border-slate-300 p-3.5 text-sm"></textarea>
-      </div>
-      <button onclick="generateFromAI()" id="generateBtn" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm">
-        ✨ AI 이론 분량 분석 및 게시글 등록하기
-      </button>
-    </section>
+        <div id="boardDetailView" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <button onclick="closePost()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-sm">← 게시판 목록으로</button>
+            <span class="text-xs text-slate-500">현재 풀이 모드: <strong id="detailUserLabel" class="text-indigo-600"></strong></span>
+          </div>
+          <div id="postDetailContainer"></div>
+        </div>
+      </section>
 
-    <!-- 2. 문제게시판 (목록 + 상세 보기) -->
-    <section id="view-bank" class="hidden space-y-4">
-      <!-- 목록 화면 -->
-      <div id="boardListView" class="space-y-3">
+      <!-- 3. 오답노트 -->
+      <section id="view-wrong" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-sm">약점 집중 오답노트</span>
+          <div class="flex gap-2">
+            <button onclick="setWrongFilter('ALL')" id="wf-ALL" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">전체</button>
+            <button onclick="setWrongFilter('토리')" id="wf-토리" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">토리 오답</button>
+            <button onclick="setWrongFilter('또또')" id="wf-또또" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">또또 오답</button>
+          </div>
+        </div>
+        <div id="wrongList" class="space-y-4"></div>
+      </section>
+
+      <!-- 4. 학습달력 -->
+      <section id="view-calendar" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex gap-1.5 flex-wrap">
-            <button onclick="filterBank('ALL')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">전체</button>
-            <button onclick="filterBank('원자력이론')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">원자력이론</button>
-            <button onclick="filterBank('방사선취급기술')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">방사선취급기술</button>
-            <button onclick="filterBank('방사선장해방어')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">방사선장해방어</button>
-            <button onclick="filterBank('원자력관계법령')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">원자력관계법령</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="calMonthTitle" class="font-bold text-lg"></h2>
+            <button onclick="jumpToRegMonth()" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold hover:bg-sky-100">📝 접수(2.04~2.12)</button>
+            <button onclick="jumpToExamMonth()" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">🎯 시험(3.28)</button>
           </div>
-          <button onclick="loadState()" class="text-xs font-semibold text-indigo-600 hover:underline">🔄 새로고침</button>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="hidden sm:grid sm:grid-cols-12 bg-slate-50 border-b border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-500">
-            <div class="col-span-2">과목</div>
-            <div class="col-span-5">이론 주제 (게시물)</div>
-            <div class="col-span-3 text-center">풀이 현황</div>
-            <div class="col-span-2 text-right">등록일 · 작성</div>
+          <div class="flex gap-2">
+            <button onclick="changeMonth(-1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">◀ 이전달</button>
+            <button onclick="changeMonth(1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">다음달 ▶</button>
           </div>
-          <div id="bankBoardRows" class="divide-y divide-slate-100"></div>
         </div>
-      </div>
 
-      <!-- 게시물 상세 화면 -->
-      <div id="boardDetailView" class="hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <button onclick="closePost()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-sm">← 게시판 목록으로</button>
-          <span class="text-xs text-slate-500">현재 풀이 모드: <strong id="detailUserLabel" class="text-indigo-600"></strong></span>
+        <div>
+          <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400 pb-2">
+            <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-indigo-500">토</div>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
         </div>
-        <div id="postDetailContainer"></div>
-      </div>
-    </section>
-
-    <!-- 3. 오답노트 -->
-    <section id="view-wrong" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
-        <span class="font-bold text-sm">약점 집중 오답노트</span>
-        <div class="flex gap-2">
-          <button onclick="setWrongFilter('ALL')" id="wf-ALL" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">전체</button>
-          <button onclick="setWrongFilter('토리')" id="wf-토리" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">토리 오답</button>
-          <button onclick="setWrongFilter('또또')" id="wf-또또" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">또또 오답</button>
-        </div>
-      </div>
-      <div id="wrongList" class="space-y-4"></div>
-    </section>
-
-    <!-- 4. 학습달력 -->
-    <section id="view-calendar" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <h2 id="calMonthTitle" class="font-bold text-lg"></h2>
-          <button onclick="jumpToRegMonth()" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold hover:bg-sky-100">📝 접수(2.04~2.12)</button>
-          <button onclick="jumpToExamMonth()" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">🎯 시험(3.28)</button>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="changeMonth(-1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">◀ 이전달</button>
-          <button onclick="changeMonth(1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">다음달 ▶</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400 pb-2">
-          <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-indigo-500">토</div>
-        </div>
-        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <script>
     const RI_REG_START = '2027-02-04';
     const RI_REG_END = '2027-02-12';
     const RI_EXAM_DATE = '2027-03-28';
 
+    let accessCode = localStorage.getItem('rilab_access_code') || '';
     let currentUser = localStorage.getItem('rilab_user') || '토리';
     let appState = { cards: [], wrongNotes: [] };
     let currentFilter = 'ALL';
@@ -166,6 +187,66 @@
     let wrongUserFilter = 'ALL';
     let selectedImages = [];
     let calDate = new Date();
+
+    function apiFetch(url, options = {}) {
+      const headers = {
+        ...(options.headers || {}),
+        'x-access-code': accessCode
+      };
+      return fetch(url, { ...options, headers });
+    }
+
+    function showLockScreen(msg = '') {
+      document.getElementById('lockScreen').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      const errEl = document.getElementById('lockErrorMsg');
+      if (msg) {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.classList.add('hidden');
+      }
+    }
+
+    function unlockApp() {
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+    }
+
+    function lockApp() {
+      localStorage.removeItem('rilab_access_code');
+      accessCode = '';
+      document.getElementById('accessCodeInput').value = '';
+      showLockScreen();
+    }
+
+    async function submitAccessCode(e) {
+      e.preventDefault();
+      const input = document.getElementById('accessCodeInput').value.trim();
+      const btn = document.getElementById('unlockBtn');
+      if (!input) return;
+      btn.disabled = true;
+      btn.textContent = '확인 중...';
+      try {
+        const res = await fetch('/api/verify', {
+          method: 'POST',
+          headers: { 'x-access-code': input }
+        });
+        if (res.status === 401) {
+          showLockScreen('비밀번호가 일치하지 않습니다. 다시 확인해 주세요.');
+          return;
+        }
+        accessCode = input;
+        localStorage.setItem('rilab_access_code', input);
+        unlockApp();
+        await loadState();
+      } catch (err) {
+        showLockScreen('서버 연결 오류가 발생했습니다.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔓 입장하기';
+      }
+    }
 
     function typesetMath() {
       if (window.renderMathInElement) {
@@ -205,12 +286,18 @@
     async function loadState() {
       const s = document.getElementById('syncStatus');
       try {
-        const res = await fetch('/api/data');
+        const res = await apiFetch('/api/data');
+        if (res.status === 401) {
+          localStorage.removeItem('rilab_access_code');
+          showLockScreen('비밀번호 인증이 필요합니다.');
+          return;
+        }
         const data = await res.json();
         appState = {
           cards: data.cards || [],
           wrongNotes: data.wrongNotes || []
         };
+        unlockApp();
         s.textContent = '● 동기화 완료';
         renderAll();
       } catch (e) {
@@ -221,11 +308,15 @@
     async function saveState() {
       const s = document.getElementById('syncStatus');
       s.textContent = '● 저장 중...';
-      await fetch('/api/data', {
+      const res = await apiFetch('/api/data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(appState)
       });
+      if (res.status === 401) {
+        showLockScreen('비밀번호가 변경되었습니다. 다시 입력해 주세요.');
+        return;
+      }
       s.textContent = '● 동기화 완료';
       renderAll();
     }
@@ -300,7 +391,7 @@
       btn.disabled = true;
       btn.textContent = `⏳ AI가 자료(${selectedImages.length}장) 분량을 분석해 게시글 생성 중...`;
       try {
-        const res = await fetch('/api/generate', {
+        const res = await apiFetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -341,7 +432,7 @@
       btn.disabled = true;
       btn.textContent = '⏳ 추가 출제 중...';
       try {
-        const res = await fetch('/api/more-questions', {
+        const res = await apiFetch('/api/more-questions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ title: card.title, theorySummary: card.theorySummary, existingQuestions: card.questions, subject: card.subject })
