@@ -4,7 +4,7 @@ export default {
     const corsHeaders = {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, x-access-code",
     };
 
     if (request.method === "OPTIONS") {
@@ -12,6 +12,25 @@ export default {
     }
 
     try {
+      // /api/* 경로 접근 시 비밀번호 검증
+      if (url.pathname.startsWith("/api/")) {
+        const requiredCode = (env.ACCESS_CODE || "").trim();
+        const providedCode = (request.headers.get("x-access-code") || "").trim();
+
+        if (requiredCode && providedCode !== requiredCode) {
+          return new Response(JSON.stringify({ error: "비밀번호가 올바르지 않습니다." }), {
+            status: 401,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+      }
+
+      if (url.pathname === "/api/verify" && request.method === "POST") {
+        return new Response(JSON.stringify({ ok: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       if (url.pathname === "/api/data" && request.method === "GET") {
         const raw = await env.RILAB_DB.get("rilab_state_v1");
         const data = raw ? JSON.parse(raw) : { cards: [], wrongNotes: [] };
