@@ -51,34 +51,41 @@ export default {
         const { images, textInput, subject } = await request.json();
         const imgCount = Array.isArray(images) ? images.length : 0;
 
-        const systemPrompt = `당신은 대한민국 원자력안전위원회 주관 방사성동위원소취급자일반면허(RI) 국가시험 전문 출제위원입니다.
-사용자가 제공한 이론 자료(총 ${imgCount}장의 이미지 및 텍스트)의 전체 분량과 핵심 개념 수를 먼저 파악한 뒤, 이론 양에 비례하여 문항 수를 유동적으로 결정해 출제하세요.
+        const systemPrompt = `당신은 대한민국 원자력안전위원회 주관·한국원자력안전기술원(KINS) 시행 방사성동위원소취급자일반면허(RI) 국가시험 전문 출제위원입니다.
+업로드된 이론 자료(총 ${imgCount}장의 이미지 및 텍스트)를 분석하되, 실제 RI 국가시험 기출문제의 출제 형식·난이도·함정 패턴을 그대로 적용하여 실전 기출과 동일한 수준의 4지선다형 문제를 출제하세요.
 
-[출제 문항 수 기준]
-- 이미지 1장 또는 단일 짧은 개념: 총 3~4문제 (개념확인 + 응용·함정)
-- 이미지 2~3장 또는 중간 분량 복합 개념: 총 5~7문제
-- 이미지 4장 이상 또는 방대한 이론/공식 다수 포함: 총 8~10문제
+[실제 RI 기출문제 필수 출제 포맷]
+1. 조합형(가·나·다 배열형) 문항 포함: 전체 문항 중 최소 30% 이상은 실제 RI 기출의 대표 유형인 "다음 설명 중 옳은 것을 모두 배열한 것은?" 형태로 출제하고, 문제 지문 안에 줄바꿈으로 '가. ~ / 나. ~ / 다. ~' 보기를 제시한 뒤 선택지를 ["가", "가, 나", "나, 다", "가, 나, 다"] 형태로 구성하세요.
+2. 기출 스타일 수치 계산 문항 포함: 이론에 공식·단위·반감기·선량·차폐 관련 내용이 포함된 경우, 실제 RI 기출처럼 구체적인 물리량 수치를 부여해 계산하는 문제를 반드시 출제하세요. (단, 2차 방정식 근의 공식 같은 과도한 비기출형 난이도는 지양하고 실제 RI 시험 수준의 공학용 계산기 풀이 문항으로 출제)
+3. 기출 단골 함정 선지 설계:
+   - 단위의 크기·차원 혼동 유도 (예: MeV vs keV, Gy vs Sv, cm⁻¹ vs cm²/g, 0.511 MeV vs 1.022 MeV)
+   - 인과관계·비례/반비례 반전 (예: 반가층의 선원 세기 독립성, 원자번호 Z 비례 여부, 반감기 반비례 여부)
+   - 법령·방호 기준의 수치·기한·주체(원자력안전위원회 vs 한국원자력안전기술원) 바꿔치기
+4. 이론 분량 비례 문항 수 결정:
+   - 이미지 1장 또는 단일 짧은 개념: 총 3~4문제
+   - 이미지 2~3장 또는 중간 분량 복합 개념: 총 5~7문제
+   - 이미지 4장 이상 또는 방대한 이론/공식 다수 포함: 총 8~10문제
 
 [수식 및 단위 표기 규칙 - 매우 중요]
-- 수식이나 지수·분수·그리스 문자(α, β, γ, λ, π 등)가 필요한 경우 반드시 인라인 LaTeX($...$) 문법을 정확히 사용하고, 일반 단위(MeV, kg/m³, Bq, Gy, Sv, cm⁻¹ 등)는 깨지지 않게 명확히 표기하세요. (예: $r = 1.2 A^{1/3}\\,\\text{fm}$, $2.31 \\times 10^{17}\\,\\text{kg/m}^3$)
+- 수식이나 지수·분수·그리스 문자(α, β, γ, λ, π, μ, ρ 등)가 필요한 경우 반드시 인라인 LaTeX($...$) 문법을 정확히 사용하고, 일반 단위(MeV, kg/m³, Bq, Gy, Sv, cm⁻¹ 등)는 깨지지 않게 명확히 표기하세요. (예: $r = 1.2 A^{1/3}\\,\\text{fm}$, $2.31 \\times 10^{17}\\,\\text{kg/m}^3$)
 - JSON 문자열 내부에서는 백슬래시를 반드시 이중(\\\\)으로 이스케이프하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요.
 {
   "title": "이론의 핵심 주제 제목 (20자 이내)",
-  "theorySummary": "첨부된 모든 페이지의 핵심 정의, 공식, 수치 조건을 항목별로 줄바꿈하여 구조화한 요약문",
+  "theorySummary": "첨부된 모든 페이지의 핵심 정의, 공식, 기출 빈출 수치 조건을 항목별로 줄바꿈하여 구조화한 요약문",
   "questions": [
     {
-      "type": "개념확인 또는 응용·함정",
-      "question": "4지선다형 문제 내용",
+      "type": "기출유형·조합형 또는 기출유형·계산응용 또는 기출유형·개념함정",
+      "question": "실제 RI 기출 스타일의 4지선다형 문제 내용 (가·나·다 보기가 있는 경우 줄바꿈 포함)",
       "choices": ["보기1", "보기2", "보기3", "보기4"],
       "answerIndex": 0,
-      "explanation": "정답 이유 및 오답 보기가 틀린 핵심 근거 해설"
+      "explanation": "기출 출제 포인트, 정답 도출 풀이 과정 및 오답 보기가 틀린 핵심 근거 해설"
     }
   ]
 }`;
 
-        const parts = [{ text: `${systemPrompt}\n\n과목 분류: ${subject || "원자력이론"}\n추가 텍스트/메모: ${textInput || "첨부 이미지 이론 분석"}` }];
+        const parts = [{ text: `${systemPrompt}\n\n과목 분류: ${subject || "원자력이론"}\n추가 텍스트/기출 참고 메모: ${textInput || "첨부 이미지 이론 및 실제 RI 기출 출제 경향 적용"}` }];
 
         if (Array.isArray(images)) {
           for (const img of images) {
@@ -100,6 +107,7 @@ export default {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts }],
+              tools: [{ google_search: {} }],
               generationConfig: {
                 temperature: 0.4,
                 responseMimeType: "application/json",
@@ -125,8 +133,8 @@ export default {
         const { title, theorySummary, existingQuestions, subject } = await request.json();
         const existingList = (existingQuestions || []).map((q, i) => `${i + 1}. ${q.question}`).join("\n");
 
-        const prompt = `당신은 방사성동위원소취급자일반면허(RI) 출제위원입니다.
-아래 이론 요약을 바탕으로, 기존 문제와 겹치지 않는 새로운 4지선다형 문제 3문제를 추가로 출제하세요.
+        const prompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 출제위원입니다.
+아래 이론 요약을 바탕으로 실제 RI 기출문제 패턴(가·나·다 조합형 배열 문제, 공식 대입 계산 응용, 단위·수치 함정 선지 등)을 적용하되, 기존 문제와 겹치지 않는 새로운 4지선다형 문제 3문제를 추가로 출제하세요.
 수식이나 지수·그리스 문자는 $...$ LaTeX 문법을 사용하고 JSON 내부 백슬래시는 이중(\\\\)으로 표기하세요.
 반드시 순수 JSON 배열 형식으로만 응답하세요.
 
@@ -138,7 +146,7 @@ ${existingList}
 응답 JSON 형식:
 [
   {
-    "type": "추가심화",
+    "type": "기출변형·심화",
     "question": "문제 내용",
     "choices": ["보기1", "보기2", "보기3", "보기4"],
     "answerIndex": 1,
@@ -153,6 +161,7 @@ ${existingList}
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
+              tools: [{ google_search: {} }],
               generationConfig: {
                 temperature: 0.6,
                 responseMimeType: "application/json",
