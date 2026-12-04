@@ -107,7 +107,6 @@ export default {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts }],
-              tools: [{ google_search: {} }],
               generationConfig: {
                 temperature: 0.4,
                 responseMimeType: "application/json",
@@ -161,7 +160,6 @@ ${existingList}
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              tools: [{ google_search: {} }],
               generationConfig: {
                 temperature: 0.6,
                 responseMimeType: "application/json",
