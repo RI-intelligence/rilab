@@ -216,6 +216,56 @@ export default {
         return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      if (url.pathname === "/api/apply-answer-key" && request.method === "POST") {
+        const { images } = await request.json();
+
+        const keyPrompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 모의고사 정답지·해설지 분석 전문가입니다.
+첨부된 정답표 또는 해설지 사진에서 문항 번호(qNum)별 정답 번호와 해설을 빠짐없이 추출하세요.
+
+[추출 규칙]
+1. answerIndex는 반드시 0부터 시작하는 숫자로 변환하세요. (① 또는 1번 → 0, ② 또는 2번 → 1, ③ 또는 3번 → 2, ④ 또는 4번 → 3)
+2. 사진에 해설 내용이 함께 적혀 있으면 핵심 풀이 과정을 explanation에 정리하고, 정답 번호만 있는 표 형태라면 빈 문자열("")로 두세요.
+3. 수식, 지수, 그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 문자열 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
+
+반드시 아래 순수 JSON 형식으로만 응답하세요.
+{
+  "answers": [
+    {
+      "qNum": 1,
+      "answerIndex": 2,
+      "explanation": "해설지가 있는 경우 상세 풀이 (없으면 빈 문자열)"
+    }
+  ]
+}`;
+
+        const parts = [{ text: keyPrompt }];
+        if (Array.isArray(images)) {
+          for (const img of images) {
+            if (img?.base64) {
+              parts.push({ inline_data: { mime_type: img.mimeType || "image/jpeg", data: img.base64 } });
+            }
+          }
+        }
+
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+            }),
+          }
+        );
+
+        const geminiData = await geminiRes.json();
+        if (!geminiRes.ok) throw new Error(geminiData.error?.message || "답지 사진 인식 실패");
+
+        const rawText = geminiData.candidates[0].content.parts[0].text;
+        return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       if (url.pathname === "/api/more-questions" && request.method === "POST") {
         const { title, theorySummary, existingQuestions, subject } = await request.json();
         const existingList = (existingQuestions || []).map((q, i) => `${i + 1}. ${q.question}`).join("\n");
