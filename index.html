@@ -203,7 +203,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
           <div>
             <h2 class="text-lg font-bold">📋 실전 모의고사 (80문항) 사진 업로드 & CBT</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">1~4과목 시험지 사진을 나눠 올린 뒤, 마지막에 [5. 답지]로 정답·해설지 사진을 올리면 일괄 반영됩니다.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">1~4과목(각 1~20번) 시험지 사진을 올린 뒤, 마지막에 [5. 답지] 사진을 올리면 일괄 반영됩니다.</p>
           </div>
           <div class="grid sm:grid-cols-3 gap-3">
             <div>
@@ -230,9 +230,9 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">업로드할 과목 / 답지 선택</label>
               <select id="mockSubjectSelect" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
                 <option value="원자력이론">1과목: 원자력이론 (1~20번)</option>
-                <option value="방사선취급기술">2과목: 방사선취급기술 (21~40번)</option>
-                <option value="방사선장해방어">3과목: 방사선장해방어 (41~60번)</option>
-                <option value="원자력관계법령">4과목: 원자력관계법령 (61~80번)</option>
+                <option value="방사선취급기술">2과목: 방사선취급기술 (1~20번)</option>
+                <option value="방사선장해방어">3과목: 방사선장해방어 (1~20번)</option>
+                <option value="원자력관계법령">4과목: 원자력관계법령 (1~20번)</option>
                 <option value="ANSWER_KEY">5. 답지 (정답·해설 사진 일괄 반영)</option>
               </select>
             </div>
@@ -270,7 +270,7 @@
 
         <div id="mockDetailView" class="hidden space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm sticky top-14 z-20">
-            <button onclick="closeMockPost()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">← 회차 목록으로</button>
+            <button onclick="closeMockPost()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">← 게시물 목록으로</button>
             <div class="flex items-center gap-2 text-xs">
               <span id="mockScoreBadge" class="font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg"></span>
               <button onclick="resetMyMockAnswers()" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600">내 답안 초기화</button>
@@ -290,6 +290,7 @@
     let currentFilter = 'ALL';
     let solveFilter = 'ALL';
     let mockFilter = 'ALL';
+    let mockDetailSubFilter = 'ALL';
     let selectedPostId = null;
     let selectedMockId = null;
     let wrongUserFilter = 'ALL';
@@ -860,6 +861,11 @@
         </div>`).join('');
     }
 
+    function setMockDetailSubFilter(sub) {
+      mockDetailSubFilter = sub;
+      renderMocks();
+    }
+
     async function uploadMockPages() {
       if (!selectedMockImages.length) return alert('사진을 첨부해 주세요.');
       const targetId = document.getElementById('mockTargetSelect').value;
@@ -869,12 +875,11 @@
 
       let existingMock = targetId === 'NEW' ? null : appState.mockExams.find(m => m.mid === targetId);
 
-      // 5. 답지 모드 처리
       if (subject === 'ANSWER_KEY') {
         if (!existingMock) return alert('답지를 적용할 기존 모의고사 회차를 [대상 모의고사 선택]에서 먼저 골라주세요.');
         const btn = document.getElementById('mockUploadBtn');
         btn.disabled = true;
-        btn.textContent = `⏳ AI가 답지 사진(${selectedMockImages.length}장)을 분석해 정답·해설을 반영하는 중...`;
+        btn.textContent = `⏳ AI가 답지 사진(${selectedMockImages.length}장)을 분석해 반영하는 중...`;
         try {
           const res = await apiFetch('/api/apply-answer-key', {
             method: 'POST',
@@ -886,7 +891,10 @@
 
           let updatedCount = 0;
           (data.answers || []).forEach(ans => {
-            const targetQ = existingMock.questions.find(q => Number(q.qNum) === Number(ans.qNum));
+            const targetQ = existingMock.questions.find(q =>
+              Number(q.qNum) === Number(ans.qNum) &&
+              (!ans.subSubject || q.subSubject === ans.subSubject)
+            );
             if (targetQ && typeof ans.answerIndex === 'number') {
               targetQ.answerIndex = ans.answerIndex;
               if (ans.explanation && ans.explanation.trim()) {
@@ -901,11 +909,11 @@
             }
           });
 
-          selectedMockId = existingMock.mid;
+          selectedMockId = null;
           await saveState();
           clearMockImages();
           renderMocks();
-          alert(`총 ${updatedCount}개 문항에 답지 정답 및 해설이 반영되었습니다!`);
+          alert(`총 ${updatedCount}개 문항에 답지가 반영되었습니다! 하단 게시물을 눌러 확인하세요.`);
         } catch (err) {
           alert('오류: ' + err.message);
         } finally {
@@ -944,16 +952,20 @@
         if (!existingMock) {
           const newId = 'mock_' + Date.now();
           appState.mockExams.unshift({ mid: newId, source, date: new Date().toISOString().slice(0, 10), author: currentUser, title: newTitle, questions: mappedQs });
-          selectedMockId = newId;
+          setTimeout(() => {
+            const sel = document.getElementById('mockTargetSelect');
+            if (sel) { sel.value = newId; toggleNewMockTitle(); }
+          }, 50);
         } else {
           existingMock.questions.push(...mappedQs);
-          selectedMockId = existingMock.mid;
         }
 
+        selectedMockId = null;
         await saveState();
         document.getElementById('newMockTitle').value = '';
         clearMockImages();
         renderMocks();
+        alert(`${mappedQs.length}문항이 하단 게시물에 등록되었습니다! 게시물을 클릭하면 문제를 풀 수 있습니다.`);
       } catch (err) {
         alert('오류: ' + err.message);
       } finally {
@@ -996,7 +1008,7 @@
       if (selectedMockId === mid) selectedMockId = null;
       await saveState();
     }
-    function openMockPost(mid) { selectedMockId = mid; renderMocks(); }
+    function openMockPost(mid) { selectedMockId = mid; mockDetailSubFilter = 'ALL'; renderMocks(); }
     function closeMockPost() { selectedMockId = null; renderMocks(); }
     function filterMocks(src) {
       mockFilter = src;
@@ -1025,10 +1037,18 @@
         if (mock) {
           listView.classList.add('hidden');
           detailView.classList.remove('hidden');
+
           const total = mock.questions.length;
           const solved = mock.questions.filter(q => q.solvedBy?.[currentUser]).length;
           const correct = mock.questions.filter(q => q.solvedBy?.[currentUser]?.isCorrect).length;
           document.getElementById('mockScoreBadge').textContent = `${currentUser} 풀이: ${solved}/${total}문항 (정답 ${correct}개 · ${total ? Math.round((correct / total) * 100) : 0}점)`;
+
+          const visibleQs = mockDetailSubFilter === 'ALL'
+            ? mock.questions
+            : mock.questions.filter(q => q.subSubject === mockDetailSubFilter);
+
+          const subTabs = ['ALL', '원자력이론', '방사선취급기술', '방사선장해방어', '원자력관계법령'];
+
           document.getElementById('mockDetailContainer').innerHTML = `
             <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
@@ -1037,10 +1057,20 @@
                   <span class="text-xs text-slate-400 ml-2">${mock.date} · 등록: ${mock.author}</span>
                   <h3 class="text-lg sm:text-xl font-bold mt-1.5">${mock.title}</h3>
                 </div>
-                <button onclick="deleteMockPost('${mock.mid}')" class="text-xs text-slate-400 hover:text-rose-600">시험지 삭제</button>
+                <button onclick="deleteMockPost('${mock.mid}')" class="text-xs text-slate-400 hover:text-rose-600">게시물 삭제</button>
               </div>
+
+              <div class="flex gap-1.5 flex-wrap bg-slate-50 p-2 rounded-xl border border-slate-200/80">
+                ${subTabs.map(sub => {
+                  const cnt = sub === 'ALL' ? mock.questions.length : mock.questions.filter(q => q.subSubject === sub).length;
+                  const active = mockDetailSubFilter === sub;
+                  const label = sub === 'ALL' ? `전체 (${cnt})` : `${sub} (${cnt})`;
+                  return `<button onclick="setMockDetailSubFilter('${sub}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'}">${label}</button>`;
+                }).join('')}
+              </div>
+
               <div class="space-y-4">
-                ${mock.questions.map((q, idx) => {
+                ${visibleQs.length ? visibleQs.map((q, idx) => {
                   const rec = q.solvedBy?.[currentUser];
                   const inW = appState.wrongNotes.some(w => w.qid === q.qid && w.user === currentUser);
                   return `
@@ -1066,7 +1096,7 @@
                       </div>
                       ${rec ? `<div class="text-xs bg-white rounded-lg p-3 border border-slate-200 text-slate-600 leading-relaxed whitespace-pre-line"><strong class="${rec.isCorrect ? 'text-emerald-600' : 'text-rose-600'}">${rec.isCorrect ? '⭕ 정답!' : '❌ 오답!'}</strong> ${q.explanation}</div>` : ''}
                     </div>`;
-                }).join('')}
+                }).join('') : `<div class="p-8 text-center text-xs text-slate-400">해당 과목에 등록된 문항이 아직 없습니다.</div>`}
               </div>
             </div>`;
           typesetMath();
@@ -1079,16 +1109,17 @@
       const rows = document.getElementById('mockBoardRows');
       const list = mockFilter === 'ALL' ? appState.mockExams : appState.mockExams.filter(m => m.source === mockFilter);
       if (!list.length) {
-        rows.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">등록된 모의고사가 없습니다. 위에서 시험지 사진을 올려 첫 CBT 모의고사를 만들어보세요!</div>`;
+        rows.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">등록된 모의고사가 없습니다. 위에서 시험지 사진을 올려 첫 게시물을 만들어보세요!</div>`;
         return;
       }
-      rows.innerHTML = list.map(m => {
+      rows.innerHTML = list.map((m, i) => {
         const total = m.questions.length;
         const toriDone = m.questions.filter(q => q.solvedBy?.['토리']).length;
         const tottoDone = m.questions.filter(q => q.solvedBy?.['또또']).length;
         return `
           <div onclick="openMockPost('${m.mid}')" class="p-4 sm:flex sm:items-center sm:justify-between gap-2 hover:bg-emerald-50/40 cursor-pointer transition">
-            <div class="font-bold text-sm text-slate-800 flex items-center gap-2">
+            <div class="font-bold text-sm text-slate-800 flex items-center gap-2 flex-wrap">
+              <span class="text-slate-400 font-normal text-xs">#${list.length - i}</span>
               <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${m.source}</span>
               <span>${m.title}</span>
               <span class="text-xs font-semibold text-indigo-600">[${total}/80문항]</span>
