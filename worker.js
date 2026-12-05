@@ -1,3 +1,31 @@
+async function callGemini(apiKey, payload) {
+  const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
+  let lastErr = "AI 서버 응답 지연";
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
+      const data = await res.json();
+      if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+        return data.candidates[0].content.parts[0].text;
+      }
+      lastErr = data.error?.message || `HTTP ${res.status}`;
+      if (res.status === 503 || res.status === 429 || lastErr.includes("high demand")) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      break;
+    }
+  }
+  throw new Error(lastErr);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -93,22 +121,10 @@ export default {
           }
         }
 
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: { temperature: 0.4, responseMimeType: "application/json" },
-            }),
-          }
-        );
-
-        const geminiData = await geminiRes.json();
-        if (!geminiRes.ok) throw new Error(geminiData.error?.message || "Gemini API 호출 실패");
-
-        const rawText = geminiData.candidates[0].content.parts[0].text;
+        const rawText = await callGemini(env.GEMINI_API_KEY, {
+          contents: [{ parts }],
+          generationConfig: { temperature: 0.4, responseMimeType: "application/json" },
+        });
         return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
@@ -143,22 +159,10 @@ export default {
           }
         }
 
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
-            }),
-          }
-        );
-
-        const geminiData = await geminiRes.json();
-        if (!geminiRes.ok) throw new Error(geminiData.error?.message || "문제 분석 실패");
-
-        const rawText = geminiData.candidates[0].content.parts[0].text;
+        const rawText = await callGemini(env.GEMINI_API_KEY, {
+          contents: [{ parts }],
+          generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
+        });
         return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
@@ -168,17 +172,18 @@ export default {
         const mockPrompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 모의고사 디지털화 전문가입니다.
 첨부된 모의고사 시험지 사진에서 모든 객관식 문항을 순서대로 빠짐없이 읽어(OCR) CBT 데이터로 변환하세요.
 
-[변환 규칙]
-1. 문항 전체 추출: 사진에 보이는 모든 문제(시작 번호 참고: ${startNum || 1}번부터)의 문제 본문, 가·나·다 보기, 4지선다 선택지 4개를 원문 그대로 정확히 추출하세요.
-2. 정답 및 해설 자동 생성: 사진에 정답 표시가 있으면 그 답을 따르고, 표시가 없으면 RI 전문가로서 정확한 정답 번호(answerIndex: 0~3)와 핵심 풀이 해설을 작성하세요.
-3. 수식 및 단위 표기: 수식, 지수, 분수, 그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 문자열 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
+[변환 규칙 - 각 과목별 1~20번 체계]
+1. 문항 번호(qNum): 사진에 인쇄된 각 과목별 문항 번호(1~20)를 그대로 숫자로 추출하세요. (인쇄 번호가 안 보일 때만 ${startNum || 1}번부터 순차 부여)
+2. 과목 판별(subSubject): 한 사진에 여러 과목이 섞여 있더라도 사진 속 과목 제목이나 문제 내용을 분석하여 반드시 다음 4개 중 하나로 정확히 분류하세요: "원자력이론", "방사선취급기술", "방사선장해방어", "원자력관계법령" (기본 참고 과목: ${subject || "원자력이론"})
+3. 정답 및 해설: 사진에 정답 표시가 있으면 따르고, 없으면 RI 전문가로서 정확한 answerIndex(0~3)와 풀이 해설을 작성하세요.
+4. 수식 표기: 수식·지수·그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요.
 {
   "questions": [
     {
       "qNum": 1,
-      "subSubject": "${subject || "원자력이론"}",
+      "subSubject": "원자력이론",
       "question": "문제 본문 (가·나·다 보기가 있는 경우 줄바꿈 포함)",
       "choices": ["보기1", "보기2", "보기3", "보기4"],
       "answerIndex": 0,
@@ -197,22 +202,10 @@ export default {
           }
         }
 
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
-            }),
-          }
-        );
-
-        const geminiData = await geminiRes.json();
-        if (!geminiRes.ok) throw new Error(geminiData.error?.message || "모의고사 사진 인식 실패");
-
-        const rawText = geminiData.candidates[0].content.parts[0].text;
+        const rawText = await callGemini(env.GEMINI_API_KEY, {
+          contents: [{ parts }],
+          generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+        });
         return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
@@ -220,17 +213,20 @@ export default {
         const { images } = await request.json();
 
         const keyPrompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 모의고사 정답지·해설지 분석 전문가입니다.
-첨부된 정답표 또는 해설지 사진에서 문항 번호(qNum)별 정답 번호와 해설을 빠짐없이 추출하세요.
+이 시험은 4개 과목별로 각각 1~20번이 부여되어 있습니다. 첨부된 정답표 또는 해설지 사진에서 과목명(subSubject)과 문항 번호(qNum)별 정답 번호·해설을 빠짐없이 추출하세요.
 
 [추출 규칙]
-1. answerIndex는 반드시 0부터 시작하는 숫자로 변환하세요. (① 또는 1번 → 0, ② 또는 2번 → 1, ③ 또는 3번 → 2, ④ 또는 4번 → 3)
-2. 사진에 해설 내용이 함께 적혀 있으면 핵심 풀이 과정을 explanation에 정리하고, 정답 번호만 있는 표 형태라면 빈 문자열("")로 두세요.
-3. 수식, 지수, 그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 문자열 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
+1. subSubject는 반드시 "원자력이론", "방사선취급기술", "방사선장해방어", "원자력관계법령" 중 하나로 표기하세요.
+2. qNum은 각 과목 내 문항 번호(1~20) 숫자입니다.
+3. answerIndex는 0부터 시작하는 숫자로 변환하세요. (① 또는 1 → 0, ② 또는 2 → 1, ③ 또는 3 → 2, ④ 또는 4 → 3)
+4. 해설 내용이 있으면 explanation에 정리하고, 정답 번호만 있는 표 형태라면 빈 문자열("")로 두세요.
+5. 수식·지수·그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요.
 {
   "answers": [
     {
+      "subSubject": "원자력이론",
       "qNum": 1,
       "answerIndex": 2,
       "explanation": "해설지가 있는 경우 상세 풀이 (없으면 빈 문자열)"
@@ -247,22 +243,10 @@ export default {
           }
         }
 
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
-            }),
-          }
-        );
-
-        const geminiData = await geminiRes.json();
-        if (!geminiRes.ok) throw new Error(geminiData.error?.message || "답지 사진 인식 실패");
-
-        const rawText = geminiData.candidates[0].content.parts[0].text;
+        const rawText = await callGemini(env.GEMINI_API_KEY, {
+          contents: [{ parts }],
+          generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+        });
         return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
@@ -291,22 +275,10 @@ ${existingList}
   }
 ]`;
 
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.6, responseMimeType: "application/json" },
-            }),
-          }
-        );
-
-        const geminiData = await geminiRes.json();
-        if (!geminiRes.ok) throw new Error(geminiData.error?.message || "추가 문제 생성 실패");
-
-        const rawText = geminiData.candidates[0].content.parts[0].text;
+        const rawText = await callGemini(env.GEMINI_API_KEY, {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.6, responseMimeType: "application/json" },
+        });
         const newQuestions = JSON.parse(rawText);
 
         return new Response(JSON.stringify({ questions: newQuestions }), {
