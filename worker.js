@@ -33,7 +33,7 @@ export default {
 
       if (url.pathname === "/api/data" && request.method === "GET") {
         const raw = await env.RILAB_DB.get("rilab_state_v1");
-        const data = raw ? JSON.parse(raw) : { cards: [], wrongNotes: [] };
+        const data = raw ? JSON.parse(raw) : { cards: [], wrongNotes: [], solvedLogs: [] };
         return new Response(JSON.stringify(data), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -118,6 +118,73 @@ export default {
         const geminiData = await geminiRes.json();
         if (!geminiRes.ok) {
           throw new Error(geminiData.error?.message || "Gemini API 호출 실패");
+        }
+
+        const rawText = geminiData.candidates[0].content.parts[0].text;
+        const parsed = JSON.parse(rawText);
+
+        return new Response(JSON.stringify(parsed), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (url.pathname === "/api/solve-problem" && request.method === "POST") {
+        const { images, textInput, subject } = await request.json();
+
+        const solvePrompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 전문 강사입니다.
+사용자가 첨부한 문제 사진(또는 텍스트)에서 문제 본문, 가·나·다 보기, 4지선다 선택지를 정확히 읽어 텍스트로 추출(OCR)한 뒤, 정확한 정답과 상세한 해설을 작성하세요.
+
+[작성 규칙]
+1. 문제 텍스트 추출: 사진 속 문제 지문과 수식, 조건, 보기를 빠짐없이 깔끔하게 텍스트로 정리하세요. (사진에 선택지가 없으면 비워두거나 핵심 문항만 정리)
+2. 수식 및 단위 표기: 수식이나 지수·분수·그리스 문자는 반드시 인라인 LaTeX($...$) 문법을 정확히 사용하고, JSON 문자열 내부에서는 백슬래시를 이중(\\\\)으로 이스케이프하세요.
+3. 해설 구성:
+   - 정답 번호 또는 핵심 답안
+   - 단계별 계산 과정(공식 대입, 단위 환산 포함) 및 개념 풀이
+   - 오답 보기가 틀린 이유와 시험장 실수 방지 팁
+
+반드시 아래 순수 JSON 형식으로만 응답하세요.
+{
+  "title": "문제의 핵심 출제 개념 제목 (20자 이내)",
+  "extractedQuestion": "사진에서 추출한 문제 본문 전체 (가·나·다 보기가 있다면 줄바꿈 포함)",
+  "choices": ["보기1", "보기2", "보기3", "보기4"],
+  "answerIndex": 0,
+  "answerText": "정답 번호 및 핵심 답 (예: ③번 / 1.25 MeV)",
+  "explanation": "단계별 상세 풀이 해설 및 핵심 공식·주의사항"
+}`;
+
+        const parts = [{ text: `${solvePrompt}\n\n과목 분류: ${subject || "원자력이론"}\n사용자 질문/추가 메모: ${textInput || "첨부된 문제 사진 분석 및 해설 작성"}` }];
+
+        if (Array.isArray(images)) {
+          for (const img of images) {
+            if (img?.base64) {
+              parts.push({
+                inline_data: {
+                  mime_type: img.mimeType || "image/jpeg",
+                  data: img.base64,
+                },
+              });
+            }
+          }
+        }
+
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: {
+                temperature: 0.2,
+                responseMimeType: "application/json",
+              },
+            }),
+          }
+        );
+
+        const geminiData = await geminiRes.json();
+        if (!geminiRes.ok) {
+          throw new Error(geminiData.error?.message || "문제 분석 실패");
         }
 
         const rawText = geminiData.candidates[0].content.parts[0].text;
