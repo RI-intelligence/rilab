@@ -12,7 +12,6 @@ export default {
     }
 
     try {
-      // /api/* 경로 접근 시 비밀번호 검증
       if (url.pathname.startsWith("/api/")) {
         const requiredCode = (env.ACCESS_CODE || "").trim();
         const providedCode = (request.headers.get("x-access-code") || "").trim();
@@ -33,7 +32,7 @@ export default {
 
       if (url.pathname === "/api/data" && request.method === "GET") {
         const raw = await env.RILAB_DB.get("rilab_state_v1");
-        const data = raw ? JSON.parse(raw) : { cards: [], wrongNotes: [], solvedLogs: [] };
+        const data = raw ? JSON.parse(raw) : { cards: [], wrongNotes: [], solvedLogs: [], mockExams: [] };
         return new Response(JSON.stringify(data), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -56,7 +55,7 @@ export default {
 
 [실제 RI 기출문제 필수 출제 포맷]
 1. 조합형(가·나·다 배열형) 문항 포함: 전체 문항 중 최소 30% 이상은 실제 RI 기출의 대표 유형인 "다음 설명 중 옳은 것을 모두 배열한 것은?" 형태로 출제하고, 문제 지문 안에 줄바꿈으로 '가. ~ / 나. ~ / 다. ~' 보기를 제시한 뒤 선택지를 ["가", "가, 나", "나, 다", "가, 나, 다"] 형태로 구성하세요.
-2. 기출 스타일 수치 계산 문항 포함: 이론에 공식·단위·반감기·선량·차폐 관련 내용이 포함된 경우, 실제 RI 기출처럼 구체적인 물리량 수치를 부여해 계산하는 문제를 반드시 출제하세요. (단, 2차 방정식 근의 공식 같은 과도한 비기출형 난이도는 지양하고 실제 RI 시험 수준의 공학용 계산기 풀이 문항으로 출제)
+2. 기출 스타일 수치 계산 문항 포함: 이론에 공식·단위·반감기·선량·차폐 관련 내용이 포함된 경우, 실제 RI 기출처럼 구체적인 물리량 수치를 부여해 계산하는 문제를 반드시 출제하세요.
 3. 기출 단골 함정 선지 설계:
    - 단위의 크기·차원 혼동 유도 (예: MeV vs keV, Gy vs Sv, cm⁻¹ vs cm²/g, 0.511 MeV vs 1.022 MeV)
    - 인과관계·비례/반비례 반전 (예: 반가층의 선원 세기 독립성, 원자번호 Z 비례 여부, 반감기 반비례 여부)
@@ -67,8 +66,7 @@ export default {
    - 이미지 4장 이상 또는 방대한 이론/공식 다수 포함: 총 8~10문제
 
 [수식 및 단위 표기 규칙 - 매우 중요]
-- 수식이나 지수·분수·그리스 문자(α, β, γ, λ, π, μ, ρ 등)가 필요한 경우 반드시 인라인 LaTeX($...$) 문법을 정확히 사용하고, 일반 단위(MeV, kg/m³, Bq, Gy, Sv, cm⁻¹ 등)는 깨지지 않게 명확히 표기하세요. (예: $r = 1.2 A^{1/3}\\,\\text{fm}$, $2.31 \\times 10^{17}\\,\\text{kg/m}^3$)
-- JSON 문자열 내부에서는 백슬래시를 반드시 이중(\\\\)으로 이스케이프하세요.
+- 수식이나 지수·분수·그리스 문자(α, β, γ, λ, π, μ, ρ 등)가 필요한 경우 반드시 인라인 LaTeX($...$) 문법을 정확히 사용하고, JSON 문자열 내부에서는 백슬래시를 반드시 이중(\\\\)으로 이스케이프하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요.
 {
@@ -90,12 +88,7 @@ export default {
         if (Array.isArray(images)) {
           for (const img of images) {
             if (img?.base64) {
-              parts.push({
-                inline_data: {
-                  mime_type: img.mimeType || "image/jpeg",
-                  data: img.base64,
-                },
-              });
+              parts.push({ inline_data: { mime_type: img.mimeType || "image/jpeg", data: img.base64 } });
             }
           }
         }
@@ -107,25 +100,16 @@ export default {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts }],
-              generationConfig: {
-                temperature: 0.4,
-                responseMimeType: "application/json",
-              },
+              generationConfig: { temperature: 0.4, responseMimeType: "application/json" },
             }),
           }
         );
 
         const geminiData = await geminiRes.json();
-        if (!geminiRes.ok) {
-          throw new Error(geminiData.error?.message || "Gemini API 호출 실패");
-        }
+        if (!geminiRes.ok) throw new Error(geminiData.error?.message || "Gemini API 호출 실패");
 
         const rawText = geminiData.candidates[0].content.parts[0].text;
-        const parsed = JSON.parse(rawText);
-
-        return new Response(JSON.stringify(parsed), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       if (url.pathname === "/api/solve-problem" && request.method === "POST") {
@@ -135,12 +119,9 @@ export default {
 사용자가 첨부한 문제 사진(또는 텍스트)에서 문제 본문, 가·나·다 보기, 4지선다 선택지를 정확히 읽어 텍스트로 추출(OCR)한 뒤, 정확한 정답과 상세한 해설을 작성하세요.
 
 [작성 규칙]
-1. 문제 텍스트 추출: 사진 속 문제 지문과 수식, 조건, 보기를 빠짐없이 깔끔하게 텍스트로 정리하세요. (사진에 선택지가 없으면 비워두거나 핵심 문항만 정리)
+1. 문제 텍스트 추출: 사진 속 문제 지문과 수식, 조건, 보기를 빠짐없이 깔끔하게 텍스트로 정리하세요.
 2. 수식 및 단위 표기: 수식이나 지수·분수·그리스 문자는 반드시 인라인 LaTeX($...$) 문법을 정확히 사용하고, JSON 문자열 내부에서는 백슬래시를 이중(\\\\)으로 이스케이프하세요.
-3. 해설 구성:
-   - 정답 번호 또는 핵심 답안
-   - 단계별 계산 과정(공식 대입, 단위 환산 포함) 및 개념 풀이
-   - 오답 보기가 틀린 이유와 시험장 실수 방지 팁
+3. 해설 구성: 정답 번호, 단계별 계산 과정(공식 대입, 단위 환산 포함), 오답 보기가 틀린 이유를 상세히 작성하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요.
 {
@@ -157,12 +138,7 @@ export default {
         if (Array.isArray(images)) {
           for (const img of images) {
             if (img?.base64) {
-              parts.push({
-                inline_data: {
-                  mime_type: img.mimeType || "image/jpeg",
-                  data: img.base64,
-                },
-              });
+              parts.push({ inline_data: { mime_type: img.mimeType || "image/jpeg", data: img.base64 } });
             }
           }
         }
@@ -174,25 +150,70 @@ export default {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts }],
-              generationConfig: {
-                temperature: 0.2,
-                responseMimeType: "application/json",
-              },
+              generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
             }),
           }
         );
 
         const geminiData = await geminiRes.json();
-        if (!geminiRes.ok) {
-          throw new Error(geminiData.error?.message || "문제 분석 실패");
-        }
+        if (!geminiRes.ok) throw new Error(geminiData.error?.message || "문제 분석 실패");
 
         const rawText = geminiData.candidates[0].content.parts[0].text;
-        const parsed = JSON.parse(rawText);
+        return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
 
-        return new Response(JSON.stringify(parsed), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (url.pathname === "/api/parse-mock" && request.method === "POST") {
+        const { images, subject, startNum } = await request.json();
+
+        const mockPrompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 모의고사 디지털화 전문가입니다.
+첨부된 모의고사 시험지 사진에서 모든 객관식 문항을 순서대로 빠짐없이 읽어(OCR) CBT 데이터로 변환하세요.
+
+[변환 규칙]
+1. 문항 전체 추출: 사진에 보이는 모든 문제(시작 번호 참고: ${startNum || 1}번부터)의 문제 본문, 가·나·다 보기, 4지선다 선택지 4개를 원문 그대로 정확히 추출하세요.
+2. 정답 및 해설 자동 생성: 사진에 정답 표시가 있으면 그 답을 따르고, 표시가 없으면 RI 전문가로서 정확한 정답 번호(answerIndex: 0~3)와 핵심 풀이 해설을 작성하세요.
+3. 수식 및 단위 표기: 수식, 지수, 분수, 그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 문자열 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
+
+반드시 아래 순수 JSON 형식으로만 응답하세요.
+{
+  "questions": [
+    {
+      "qNum": 1,
+      "subSubject": "${subject || "원자력이론"}",
+      "question": "문제 본문 (가·나·다 보기가 있는 경우 줄바꿈 포함)",
+      "choices": ["보기1", "보기2", "보기3", "보기4"],
+      "answerIndex": 0,
+      "explanation": "정답 도출 근거 및 오답 해설"
+    }
+  ]
+}`;
+
+        const parts = [{ text: `${mockPrompt}\n\n과목 구분: ${subject || "원자력이론"}` }];
+
+        if (Array.isArray(images)) {
+          for (const img of images) {
+            if (img?.base64) {
+              parts.push({ inline_data: { mime_type: img.mimeType || "image/jpeg", data: img.base64 } });
+            }
+          }
+        }
+
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+            }),
+          }
+        );
+
+        const geminiData = await geminiRes.json();
+        if (!geminiRes.ok) throw new Error(geminiData.error?.message || "모의고사 사진 인식 실패");
+
+        const rawText = geminiData.candidates[0].content.parts[0].text;
+        return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       if (url.pathname === "/api/more-questions" && request.method === "POST") {
@@ -227,18 +248,13 @@ ${existingList}
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.6,
-                responseMimeType: "application/json",
-              },
+              generationConfig: { temperature: 0.6, responseMimeType: "application/json" },
             }),
           }
         );
 
         const geminiData = await geminiRes.json();
-        if (!geminiRes.ok) {
-          throw new Error(geminiData.error?.message || "추가 문제 생성 실패");
-        }
+        if (!geminiRes.ok) throw new Error(geminiData.error?.message || "추가 문제 생성 실패");
 
         const rawText = geminiData.candidates[0].content.parts[0].text;
         const newQuestions = JSON.parse(rawText);
