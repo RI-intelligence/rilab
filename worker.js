@@ -93,7 +93,12 @@ export default {
    - 이미지 2~3장 또는 중간 분량 복합 개념: 총 5~7문제
    - 이미지 4장 이상 또는 방대한 이론/공식 다수 포함: 총 8~10문제
 
-[수식 및 단위 표기 규칙 - 매우 중요]
+[출제 오류 방지 자가 검증 - 절대 준수]
+- 문항과 보기를 완성한 뒤, 모든 정답 보기와 오답 보기의 물리학적·법령적 사실관계를 반드시 1회 이상 역검수하세요.
+- 특히 '질량수에 비례한다', '선원 세기에 비례한다', '일정하다', '무관하다' 같은 단정적·비례 관계 서술은 실제 물리 법칙(예: 결합에너지는 질량수에 단순 비례하지 않고 Fe-56 부근에서 최대 후 완만해짐 등)과 100% 일치하는지 검증하여, 틀린 서술을 옳은 보기로 출제하는 오류가 절대 발생하지 않도록 하세요.
+- 계산 문항은 수식을 직접 대입해 산출한 최종 수치와 단위가 정답 선택지와 정확히 일치하는지 검산하세요.
+
+[수식 및 단위 표기 규칙]
 - 수식이나 지수·분수·그리스 문자(α, β, γ, λ, π, μ, ρ 등)가 필요한 경우 반드시 인라인 LaTeX($...$) 문법을 정확히 사용하고, JSON 문자열 내부에서는 백슬래시를 반드시 이중(\\\\)으로 이스케이프하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요.
@@ -123,7 +128,7 @@ export default {
 
         const rawText = await callGemini(env.GEMINI_API_KEY, {
           contents: [{ parts }],
-          generationConfig: { temperature: 0.4, responseMimeType: "application/json" },
+          generationConfig: { temperature: 0.25, responseMimeType: "application/json" },
         });
         return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
@@ -175,7 +180,7 @@ export default {
 [변환 규칙 - 각 과목별 1~20번 체계]
 1. 문항 번호(qNum): 사진에 인쇄된 각 과목별 문항 번호(1~20)를 그대로 숫자로 추출하세요. (인쇄 번호가 안 보일 때만 ${startNum || 1}번부터 순차 부여)
 2. 과목 판별(subSubject): 한 사진에 여러 과목이 섞여 있더라도 사진 속 과목 제목이나 문제 내용을 분석하여 반드시 다음 4개 중 하나로 정확히 분류하세요: "원자력이론", "방사선취급기술", "방사선장해방어", "원자력관계법령" (기본 참고 과목: ${subject || "원자력이론"})
-3. 정답 및 해설: 사진에 정답 표시가 있으면 따르고, 없으면 RI 전문가로서 정확한 answerIndex(0~3)와 풀이 해설을 작성하세요.
+3. 정답 및 해설: 사진에 정답 표시가 있으면 따르고, 없으면 RI 전문가로서 물리·법령 사실을 철저히 검수하여 정확한 answerIndex(0~3)와 풀이 해설을 작성하세요.
 4. 수식 표기: 수식·지수·그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요.
@@ -256,6 +261,7 @@ export default {
 
         const prompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 출제위원입니다.
 아래 이론 요약을 바탕으로 실제 RI 기출문제 패턴(가·나·다 조합형 배열 문제, 공식 대입 계산 응용, 단위·수치 함정 선지 등)을 적용하되, 기존 문제와 겹치지 않는 새로운 4지선다형 문제 3문제를 추가로 출제하세요.
+반드시 출제 후 모든 선택지의 물리학적·법령적 사실관계와 계산 결과를 역검수하여 틀린 서술이 정답 보기로 들어가지 않도록 하세요.
 수식이나 지수·그리스 문자는 $...$ LaTeX 문법을 사용하고 JSON 내부 백슬래시는 이중(\\\\)으로 표기하세요.
 반드시 순수 JSON 배열 형식으로만 응답하세요.
 
@@ -277,7 +283,7 @@ ${existingList}
 
         const rawText = await callGemini(env.GEMINI_API_KEY, {
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.6, responseMimeType: "application/json" },
+          generationConfig: { temperature: 0.35, responseMimeType: "application/json" },
         });
         const newQuestions = JSON.parse(rawText);
 
