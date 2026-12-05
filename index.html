@@ -10,7 +10,6 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen font-sans">
-  <!-- 잠금 화면 오버레이 -->
   <div id="lockScreen" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
       <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-bold text-lg flex items-center justify-center mx-auto">RI</div>
@@ -28,7 +27,6 @@
     </div>
   </div>
 
-  <!-- 메인 앱 영역 -->
   <div id="appShell" class="hidden">
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
       <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
@@ -37,7 +35,8 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="font-bold text-base sm:text-lg leading-none">RI:LAB</h1>
-              <span id="ddayBadge" class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full whitespace-nowrap">RI 시험(3/28)</span>
+              <span id="ddayBadge" class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full whitespace-nowrap">RI시험(3/28)</span>
+              <span class="text-[11px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full whitespace-nowrap">원서접수 2/4~2/12</span>
             </div>
             <p class="text-[11px] text-slate-500 mt-1 truncate">2027-1 방사성동위원소취급자일반면허 2인 공동 플랫폼</p>
           </div>
@@ -57,19 +56,19 @@
     <nav class="max-w-5xl mx-auto px-3 sm:px-4 pt-3.5">
       <div class="grid grid-cols-5 gap-1 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm text-[11px] sm:text-sm font-semibold">
         <button onclick="switchTab('upload')" id="tab-upload" class="py-2 px-1 rounded-lg bg-indigo-600 text-white transition truncate">📸 이론·출제</button>
-        <button onclick="switchTab('solve')" id="tab-solve" class="py-2 px-1 rounded-lg text-slate-600 hover:bg-slate-100 transition truncate">📝 문제해설 (<span id="solveCount">0</span>)</button>
-        <button onclick="switchTab('bank')" id="tab-bank" class="py-2 px-1 rounded-lg text-slate-600 hover:bg-slate-100 transition truncate">📚 게시판 (<span id="cardCount">0</span>)</button>
+        <button onclick="switchTab('bank')" id="tab-bank" class="py-2 px-1 rounded-lg text-slate-600 hover:bg-slate-100 transition truncate">📚 인강문제 (<span id="cardCount">0</span>)</button>
         <button onclick="switchTab('wrong')" id="tab-wrong" class="py-2 px-1 rounded-lg text-slate-600 hover:bg-slate-100 transition truncate">🎯 오답 (<span id="wrongCount">0</span>)</button>
-        <button onclick="switchTab('calendar')" id="tab-calendar" class="py-2 px-1 rounded-lg text-slate-600 hover:bg-slate-100 transition truncate">📅 달력</button>
+        <button onclick="switchTab('solve')" id="tab-solve" class="py-2 px-1 rounded-lg text-slate-600 hover:bg-slate-100 transition truncate">📝 문제해설 (<span id="solveCount">0</span>)</button>
+        <button onclick="switchTab('mock')" id="tab-mock" class="py-2 px-1 rounded-lg text-slate-600 hover:bg-slate-100 transition truncate">📋 모의고사 (<span id="mockCount">0</span>)</button>
       </div>
     </nav>
 
     <main class="max-w-5xl mx-auto px-3 sm:px-4 py-5">
-      <!-- 1. AI 이론·출제 -->
+      <!-- 1. 이론·출제 -->
       <section id="view-upload" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
         <div>
           <h2 class="text-lg font-bold">다중 이론 사진·텍스트 AI 자동 출제</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">사진을 여러 장 선택하면 분량과 개념 수에 맞춰 AI가 3~10문제를 출제하고 문제게시판에 새 글로 등록합니다.</p>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">사진을 여러 장 선택하면 분량과 개념 수에 맞춰 AI가 3~10문제를 출제하고 인강문제에 새 글로 등록합니다.</p>
         </div>
         <div class="grid sm:grid-cols-2 gap-4">
           <div>
@@ -86,7 +85,6 @@
             <input type="file" id="imageInput" accept="image/*" multiple onchange="handleImages(event)" class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700" />
           </div>
         </div>
-
         <div id="previewContainer" class="hidden space-y-2">
           <div class="flex items-center justify-between">
             <span id="imgCountLabel" class="text-xs font-bold text-indigo-600"></span>
@@ -94,24 +92,67 @@
           </div>
           <div id="imagePreviewGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
         </div>
-
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1.5">이론 텍스트 또는 추가 메모</label>
           <textarea id="textInput" rows="4" placeholder="사진 외에 추가로 강조할 공식이나 이론 내용을 적어주세요..." class="w-full rounded-xl border border-slate-300 p-3.5 text-sm"></textarea>
         </div>
         <button onclick="generateFromAI()" id="generateBtn" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm">
-          ✨ AI 이론 분량 분석 및 게시글 등록하기
+          ✨ AI 이론 분량 분석 및 인강문제 등록하기
         </button>
       </section>
 
-      <!-- 2. 문제풀이·해설 로그 -->
+      <!-- 2. 인강문제 -->
+      <section id="view-bank" class="hidden space-y-4">
+        <div id="boardListView" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-1.5 flex-wrap">
+              <button onclick="filterBank('ALL')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">전체</button>
+              <button onclick="filterBank('원자력이론')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">원자력이론</button>
+              <button onclick="filterBank('방사선취급기술')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">방사선취급기술</button>
+              <button onclick="filterBank('방사선장해방어')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">방사선장해방어</button>
+              <button onclick="filterBank('원자력관계법령')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">원자력관계법령</button>
+            </div>
+            <button onclick="loadState()" class="text-xs font-semibold text-indigo-600 hover:underline">🔄 새로고침</button>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="hidden sm:grid sm:grid-cols-12 bg-slate-50 border-b border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-500">
+              <div class="col-span-2">과목</div>
+              <div class="col-span-5">이론 주제 (게시물)</div>
+              <div class="col-span-3 text-center">풀이 현황</div>
+              <div class="col-span-2 text-right">등록일 · 작성</div>
+            </div>
+            <div id="bankBoardRows" class="divide-y divide-slate-100"></div>
+          </div>
+        </div>
+        <div id="boardDetailView" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <button onclick="closePost()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-sm">← 목록으로</button>
+            <span class="text-xs text-slate-500">현재 풀이 모드: <strong id="detailUserLabel" class="text-indigo-600"></strong></span>
+          </div>
+          <div id="postDetailContainer"></div>
+        </div>
+      </section>
+
+      <!-- 3. 오답노트 -->
+      <section id="view-wrong" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-sm">약점 집중 오답노트</span>
+          <div class="flex gap-2">
+            <button onclick="setWrongFilter('ALL')" id="wf-ALL" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">전체</button>
+            <button onclick="setWrongFilter('토리')" id="wf-토리" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">토리 오답</button>
+            <button onclick="setWrongFilter('또또')" id="wf-또또" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">또또 오답</button>
+          </div>
+        </div>
+        <div id="wrongList" class="space-y-4"></div>
+      </section>
+
+      <!-- 4. 문제해설 로그 -->
       <section id="view-solve" class="hidden space-y-5">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
           <div>
             <h2 class="text-lg font-bold">📝 어려운 문제 기록 및 AI 풀이 해설</h2>
             <p class="text-xs sm:text-sm text-indigo-600 font-semibold mt-1">어렵거나 중요한 문제를 올려주세요.</p>
           </div>
-
           <div class="grid sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1.5">과목 선택</label>
@@ -127,7 +168,6 @@
               <input type="file" id="solveImageInput" accept="image/*" multiple onchange="handleSolveImages(event)" class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700" />
             </div>
           </div>
-
           <div id="solvePreviewContainer" class="hidden space-y-2">
             <div class="flex items-center justify-between">
               <span id="solveImgCountLabel" class="text-xs font-bold text-emerald-600"></span>
@@ -135,18 +175,14 @@
             </div>
             <div id="solveImagePreviewGrid" class="grid grid-cols-3 gap-2"></div>
           </div>
-
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1.5">문제 텍스트 또는 헷갈리는 부분 메모 (선택)</label>
             <textarea id="solveTextInput" rows="3" placeholder="어느 보기가 헷갈리는지 적거나, 사진 대신 문제 지문을 직접 붙여넣으셔도 됩니다..." class="w-full rounded-xl border border-slate-300 p-3.5 text-sm"></textarea>
           </div>
-
           <button onclick="analyzeProblemLog()" id="solveBtn" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm">
             🔍 문제 텍스트 추출 및 AI 해설 로그 남기기
           </button>
         </div>
-
-        <!-- 저장된 문제해설 로그 목록 -->
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex gap-1.5 flex-wrap">
@@ -162,98 +198,106 @@
         </div>
       </section>
 
-      <!-- 3. 문제게시판 (목록 + 상세 보기) -->
-      <section id="view-bank" class="hidden space-y-4">
-        <div id="boardListView" class="space-y-3">
+      <!-- 5. 모의고사 CBT -->
+      <section id="view-mock" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-lg font-bold">📋 실전 모의고사 (80문항) 사진 업로드 & CBT</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">기관과 회차를 선택한 뒤 과목별(1~20번, 21~40번...)로 사진을 3~6장씩 나눠 올리면 80문제 CBT 시험지가 완성됩니다.</p>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">대상 모의고사 선택</label>
+              <select id="mockTargetSelect" onchange="toggleNewMockTitle()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                <option value="NEW">+ 새 모의고사 회차 만들기</option>
+              </select>
+            </div>
+            <div id="newMockSourceWrap">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">출제 기관</label>
+              <select id="newMockSource" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                <option value="RINDT">1. RINDT</option>
+                <option value="다자바">2. 다자바</option>
+                <option value="진흥협회">3. 진흥협회</option>
+              </select>
+            </div>
+            <div id="newMockTitleWrap">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">새 모의고사 제목</label>
+              <input type="text" id="newMockTitle" placeholder="예: 2027 대비 모의고사 1회" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">업로드할 과목 구간</label>
+              <select id="mockSubjectSelect" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                <option value="원자력이론">1과목: 원자력이론 (1~20번)</option>
+                <option value="방사선취급기술">2과목: 방사선취급기술 (21~40번)</option>
+                <option value="방사선장해방어">3과목: 방사선장해방어 (41~60번)</option>
+                <option value="원자력관계법령">4과목: 원자력관계법령 (61~80번)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">시험지 사진 첨부 (한 번에 최대 6장)</label>
+              <input type="file" id="mockImageInput" accept="image/*" multiple onchange="handleMockImages(event)" class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700" />
+            </div>
+          </div>
+          <div id="mockPreviewContainer" class="hidden space-y-2">
+            <div class="flex items-center justify-between">
+              <span id="mockImgCountLabel" class="text-xs font-bold text-emerald-600"></span>
+              <button onclick="clearMockImages()" class="text-xs text-rose-500 hover:underline">사진 지우기</button>
+            </div>
+            <div id="mockImagePreviewGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+          </div>
+          <button onclick="uploadMockPages()" id="mockUploadBtn" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm">
+            📥 시험지 사진 변환 후 모의고사 CBT에 추가하기
+          </button>
+        </div>
+
+        <div id="mockListView" class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex gap-1.5 flex-wrap">
-              <button onclick="filterBank('ALL')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">전체</button>
-              <button onclick="filterBank('원자력이론')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">원자력이론</button>
-              <button onclick="filterBank('방사선취급기술')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">방사선취급기술</button>
-              <button onclick="filterBank('방사선장해방어')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">방사선장해방어</button>
-              <button onclick="filterBank('원자력관계법령')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">원자력관계법령</button>
+              <button onclick="filterMocks('ALL')" class="mock-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white">전체</button>
+              <button onclick="filterMocks('RINDT')" class="mock-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">RINDT</button>
+              <button onclick="filterMocks('다자바')" class="mock-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">다자바</button>
+              <button onclick="filterMocks('진흥협회')" class="mock-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">진흥협회</button>
             </div>
             <button onclick="loadState()" class="text-xs font-semibold text-indigo-600 hover:underline">🔄 새로고침</button>
           </div>
-
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="hidden sm:grid sm:grid-cols-12 bg-slate-50 border-b border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-500">
-              <div class="col-span-2">과목</div>
-              <div class="col-span-5">이론 주제 (게시물)</div>
-              <div class="col-span-3 text-center">풀이 현황</div>
-              <div class="col-span-2 text-right">등록일 · 작성</div>
+            <div id="mockBoardRows" class="divide-y divide-slate-100"></div>
+          </div>
+        </div>
+
+        <div id="mockDetailView" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm sticky top-14 z-20">
+            <button onclick="closeMockPost()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">← 회차 목록으로</button>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="mockScoreBadge" class="font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg"></span>
+              <button onclick="resetMyMockAnswers()" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600">내 답안 초기화</button>
             </div>
-            <div id="bankBoardRows" class="divide-y divide-slate-100"></div>
           </div>
-        </div>
-
-        <div id="boardDetailView" class="hidden space-y-4">
-          <div class="flex items-center justify-between">
-            <button onclick="closePost()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-sm">← 게시판 목록으로</button>
-            <span class="text-xs text-slate-500">현재 풀이 모드: <strong id="detailUserLabel" class="text-indigo-600"></strong></span>
-          </div>
-          <div id="postDetailContainer"></div>
-        </div>
-      </section>
-
-      <!-- 4. 오답노트 -->
-      <section id="view-wrong" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
-          <span class="font-bold text-sm">약점 집중 오답노트</span>
-          <div class="flex gap-2">
-            <button onclick="setWrongFilter('ALL')" id="wf-ALL" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">전체</button>
-            <button onclick="setWrongFilter('토리')" id="wf-토리" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">토리 오답</button>
-            <button onclick="setWrongFilter('또또')" id="wf-또또" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">또또 오답</button>
-          </div>
-        </div>
-        <div id="wrongList" class="space-y-4"></div>
-      </section>
-
-      <!-- 5. 학습달력 -->
-      <section id="view-calendar" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 id="calMonthTitle" class="font-bold text-lg"></h2>
-            <button onclick="jumpToRegMonth()" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold hover:bg-sky-100">📝 접수(2.04~2.12)</button>
-            <button onclick="jumpToExamMonth()" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">🎯 시험(3.28)</button>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="changeMonth(-1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">◀ 이전달</button>
-            <button onclick="changeMonth(1)" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold">다음달 ▶</button>
-          </div>
-        </div>
-
-        <div>
-          <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400 pb-2">
-            <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-indigo-500">토</div>
-          </div>
-          <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+          <div id="mockDetailContainer"></div>
         </div>
       </section>
     </main>
   </div>
 
   <script>
-    const RI_REG_START = '2027-02-04';
-    const RI_REG_END = '2027-02-12';
     const RI_EXAM_DATE = '2027-03-28';
-
     let accessCode = localStorage.getItem('rilab_access_code') || '';
     let currentUser = localStorage.getItem('rilab_user') || '토리';
-    let appState = { cards: [], wrongNotes: [], solvedLogs: [] };
+    let appState = { cards: [], wrongNotes: [], solvedLogs: [], mockExams: [] };
     let currentFilter = 'ALL';
     let solveFilter = 'ALL';
+    let mockFilter = 'ALL';
     let selectedPostId = null;
+    let selectedMockId = null;
     let wrongUserFilter = 'ALL';
     let selectedImages = [];
     let selectedSolveImages = [];
-    let calDate = new Date();
+    let selectedMockImages = [];
 
     function apiFetch(url, options = {}) {
-      const headers = {
-        ...(options.headers || {}),
-        'x-access-code': accessCode
-      };
+      const headers = { ...(options.headers || {}), 'x-access-code': accessCode };
       return fetch(url, { ...options, headers });
     }
 
@@ -261,12 +305,8 @@
       document.getElementById('lockScreen').classList.remove('hidden');
       document.getElementById('appShell').classList.add('hidden');
       const errEl = document.getElementById('lockErrorMsg');
-      if (msg) {
-        errEl.textContent = msg;
-        errEl.classList.remove('hidden');
-      } else {
-        errEl.classList.add('hidden');
-      }
+      if (msg) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+      else { errEl.classList.add('hidden'); }
     }
 
     function unlockApp() {
@@ -289,14 +329,8 @@
       btn.disabled = true;
       btn.textContent = '확인 중...';
       try {
-        const res = await fetch('/api/verify', {
-          method: 'POST',
-          headers: { 'x-access-code': input }
-        });
-        if (res.status === 401) {
-          showLockScreen('비밀번호가 일치하지 않습니다. 다시 확인해 주세요.');
-          return;
-        }
+        const res = await fetch('/api/verify', { method: 'POST', headers: { 'x-access-code': input } });
+        if (res.status === 401) { showLockScreen('비밀번호가 일치하지 않습니다. 다시 확인해 주세요.'); return; }
         accessCode = input;
         localStorage.setItem('rilab_access_code', input);
         unlockApp();
@@ -333,15 +367,15 @@
     }
 
     function switchTab(tab) {
-      ['upload', 'solve', 'bank', 'wrong', 'calendar'].forEach(t => {
+      ['upload', 'bank', 'wrong', 'solve', 'mock'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('tab-' + t).className = t === tab
           ? 'py-2 px-1 rounded-lg bg-indigo-600 text-white transition truncate'
           : 'py-2 px-1 rounded-lg text-slate-600 hover:bg-slate-100 transition truncate';
       });
-      if (tab === 'solve') renderSolveLogs();
       if (tab === 'bank') renderBank();
-      if (tab === 'calendar') renderCalendar();
+      if (tab === 'solve') renderSolveLogs();
+      if (tab === 'mock') renderMocks();
       typesetMath();
     }
 
@@ -358,7 +392,8 @@
         appState = {
           cards: data.cards || [],
           wrongNotes: data.wrongNotes || [],
-          solvedLogs: data.solvedLogs || []
+          solvedLogs: data.solvedLogs || [],
+          mockExams: data.mockExams || []
         };
         unlockApp();
         s.textContent = '● 동기화 완료';
@@ -376,10 +411,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(appState)
       });
-      if (res.status === 401) {
-        showLockScreen('비밀번호가 변경되었습니다. 다시 입력해 주세요.');
-        return;
-      }
+      if (res.status === 401) { showLockScreen('비밀번호가 변경되었습니다. 다시 입력해 주세요.'); return; }
       s.textContent = '● 동기화 완료';
       renderAll();
     }
@@ -405,37 +437,24 @@
       });
     }
 
-    // 1. 이론·출제용 이미지 핸들러
+    // 1. 이론·출제
     async function handleImages(e) {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
       for (const f of files) {
         if (selectedImages.length >= 8) { alert('한 번에 최대 8장까지 첨부 가능합니다.'); break; }
-        const compressed = await compressImage(f);
-        selectedImages.push(compressed);
+        selectedImages.push(await compressImage(f));
       }
       e.target.value = '';
       renderImagePreviews();
     }
-
-    function removeSingleImage(idx) {
-      selectedImages.splice(idx, 1);
-      renderImagePreviews();
-    }
-
-    function clearImages() {
-      selectedImages = [];
-      renderImagePreviews();
-    }
-
+    function removeSingleImage(idx) { selectedImages.splice(idx, 1); renderImagePreviews(); }
+    function clearImages() { selectedImages = []; renderImagePreviews(); }
     function renderImagePreviews() {
       const wrap = document.getElementById('previewContainer');
       const grid = document.getElementById('imagePreviewGrid');
       const label = document.getElementById('imgCountLabel');
-      if (!selectedImages.length) {
-        wrap.classList.add('hidden');
-        return;
-      }
+      if (!selectedImages.length) { wrap.classList.add('hidden'); return; }
       wrap.classList.remove('hidden');
       const est = selectedImages.length === 1 ? '3~4문제' : (selectedImages.length <= 3 ? '5~7문제' : '8~10문제');
       label.textContent = `첨부된 이론 사진 ${selectedImages.length}장 (예상 출제량: ${est})`;
@@ -443,207 +462,7 @@
         <div class="relative group">
           <img src="${img.preview}" class="h-24 w-full object-cover rounded-lg border border-slate-200" />
           <button onclick="removeSingleImage(${i})" class="absolute top-1 right-1 bg-slate-900/80 text-white text-[10px] px-1.5 py-0.5 rounded">✕</button>
-        </div>
-      `).join('');
-    }
-
-    // 2. 문제해설 로그용 이미지 핸들러
-    async function handleSolveImages(e) {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      for (const f of files) {
-        if (selectedSolveImages.length >= 3) { alert('문제 사진은 한 번에 최대 3장까지 첨부 가능합니다.'); break; }
-        const compressed = await compressImage(f);
-        selectedSolveImages.push(compressed);
-      }
-      e.target.value = '';
-      renderSolveImagePreviews();
-    }
-
-    function removeSolveImage(idx) {
-      selectedSolveImages.splice(idx, 1);
-      renderSolveImagePreviews();
-    }
-
-    function clearSolveImages() {
-      selectedSolveImages = [];
-      renderSolveImagePreviews();
-    }
-
-    function renderSolveImagePreviews() {
-      const wrap = document.getElementById('solvePreviewContainer');
-      const grid = document.getElementById('solveImagePreviewGrid');
-      const label = document.getElementById('solveImgCountLabel');
-      if (!selectedSolveImages.length) {
-        wrap.classList.add('hidden');
-        return;
-      }
-      wrap.classList.remove('hidden');
-      label.textContent = `첨부된 문제 사진 ${selectedSolveImages.length}장`;
-      grid.innerHTML = selectedSolveImages.map((img, i) => `
-        <div class="relative group">
-          <img src="${img.preview}" class="h-24 w-full object-cover rounded-lg border border-slate-200" />
-          <button onclick="removeSolveImage(${i})" class="absolute top-1 right-1 bg-slate-900/80 text-white text-[10px] px-1.5 py-0.5 rounded">✕</button>
-        </div>
-      `).join('');
-    }
-
-    async function analyzeProblemLog() {
-      const textInput = document.getElementById('solveTextInput').value.trim();
-      const subject = document.getElementById('solveSubjectSelect').value;
-      if (!selectedSolveImages.length && !textInput) {
-        return alert('어렵거나 중요한 문제 사진을 첨부하거나 내용을 입력해 주세요.');
-      }
-      const btn = document.getElementById('solveBtn');
-      btn.disabled = true;
-      btn.textContent = '⏳ AI가 문제 텍스트를 추출하고 해설을 작성하는 중...';
-      try {
-        const res = await apiFetch('/api/solve-problem', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            images: selectedSolveImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })),
-            textInput,
-            subject
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || '문제 분석 오류');
-
-        appState.solvedLogs.unshift({
-          lid: 'log_' + Date.now(),
-          date: new Date().toISOString().slice(0, 10),
-          author: currentUser,
-          subject,
-          title: data.title || '기록된 문제 풀이',
-          extractedQuestion: data.extractedQuestion || textInput,
-          choices: Array.isArray(data.choices) ? data.choices : [],
-          answerIndex: typeof data.answerIndex === 'number' ? data.answerIndex : 0,
-          answerText: data.answerText || '',
-          explanation: data.explanation || '',
-          userMemo: textInput,
-          showAnswer: true
-        });
-
-        await saveState();
-        document.getElementById('solveTextInput').value = '';
-        clearSolveImages();
-        renderSolveLogs();
-      } catch (err) {
-        alert('오류: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '🔍 문제 텍스트 추출 및 AI 해설 로그 남기기';
-      }
-    }
-
-    function toggleSolveAnswer(lid) {
-      const log = appState.solvedLogs.find(l => l.lid === lid);
-      if (log) {
-        log.showAnswer = !log.showAnswer;
-        renderSolveLogs();
-      }
-    }
-
-    async function sendSolveLogToWrong(lid) {
-      const log = appState.solvedLogs.find(l => l.lid === lid);
-      if (!log) return;
-      const exists = appState.wrongNotes.some(w => w.qid === lid && w.user === currentUser);
-      if (exists) {
-        appState.wrongNotes = appState.wrongNotes.filter(w => !(w.qid === lid && w.user === currentUser));
-      } else {
-        appState.wrongNotes.unshift({
-          wid: 'w_' + Date.now(),
-          qid: lid,
-          cardId: 'solve_log',
-          user: currentUser,
-          subject: log.subject,
-          title: '[문제해설] ' + log.title,
-          question: log.extractedQuestion,
-          choices: log.choices.length ? log.choices : [log.answerText || '해설 참조'],
-          answerIndex: log.choices.length ? log.answerIndex : 0,
-          explanation: log.explanation,
-          date: new Date().toISOString().slice(0, 10),
-          mastered: false
-        });
-      }
-      await saveState();
-    }
-
-    async function deleteSolveLog(lid) {
-      if (!confirm('이 문제해설 로그를 삭제할까요?')) return;
-      appState.solvedLogs = appState.solvedLogs.filter(l => l.lid !== lid);
-      await saveState();
-    }
-
-    function filterSolveLogs(subject) {
-      solveFilter = subject;
-      document.querySelectorAll('.solve-filter-btn').forEach(btn => {
-        const label = subject === 'ALL' ? '전체 로그' : subject;
-        const active = btn.textContent === label;
-        btn.className = active
-          ? 'solve-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
-          : 'solve-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600';
-      });
-      renderSolveLogs();
-    }
-
-    function renderSolveLogs() {
-      const container = document.getElementById('solveLogList');
-      const list = solveFilter === 'ALL'
-        ? appState.solvedLogs
-        : appState.solvedLogs.filter(l => l.subject === solveFilter);
-
-      if (!list.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-400">아직 기록된 문제해설 로그가 없습니다. 위에서 어렵거나 중요한 문제를 올려주세요!</div>`;
-        return;
-      }
-
-      container.innerHTML = list.map((log, idx) => {
-        const inW = appState.wrongNotes.some(w => w.qid === log.lid && w.user === currentUser);
-        return `
-          <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${log.subject}</span>
-                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${log.author}</span>
-                <span class="text-xs text-slate-400">${log.date}</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <button onclick="sendSolveLogToWrong('${log.lid}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${inW ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-white border-slate-200 text-slate-500'}">${inW ? '★ 오답저장됨' : '☆ 오답담기'}</button>
-                <button onclick="deleteSolveLog('${log.lid}')" class="text-xs text-slate-400 hover:text-rose-600">삭제</button>
-              </div>
-            </div>
-
-            <div>
-              <h3 class="font-bold text-base text-slate-900 mb-2"><span class="text-emerald-600 mr-1">#${list.length - idx}</span>${log.title}</h3>
-              <div class="bg-slate-50 rounded-xl p-4 text-sm text-slate-800 leading-relaxed whitespace-pre-line border border-slate-200/70">${log.extractedQuestion}</div>
-            </div>
-
-            ${log.choices && log.choices.length ? `
-              <div class="grid sm:grid-cols-2 gap-2 text-xs">
-                ${log.choices.map((c, cIdx) => {
-                  const isAns = log.showAnswer && cIdx === log.answerIndex;
-                  return `<div class="px-3.5 py-2.5 rounded-lg border ${isAns ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold' : 'bg-white border-slate-200 text-slate-700'}">${cIdx + 1}. ${c}</div>`;
-                }).join('')}
-              </div>
-            ` : ''}
-
-            <div class="pt-1">
-              <button onclick="toggleSolveAnswer('${log.lid}')" class="text-xs font-bold text-indigo-600 hover:underline">
-                ${log.showAnswer ? '▲ 정답 및 상세 해설 접기 (복습용 가리기)' : '▼ 정답 및 상세 해설 펼쳐보기'}
-              </button>
-              ${log.showAnswer ? `
-                <div class="mt-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 p-4 text-xs sm:text-sm text-slate-700 space-y-2 leading-relaxed">
-                  <div class="font-bold text-emerald-700">✅ 정답: ${log.answerText}</div>
-                  <div class="whitespace-pre-line">${log.explanation}</div>
-                </div>
-              ` : ''}
-            </div>
-          </article>
-        `;
-      }).join('');
-      typesetMath();
+        </div>`).join('');
     }
 
     async function generateFromAI() {
@@ -657,22 +476,14 @@
         const res = await apiFetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            images: selectedImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })),
-            textInput,
-            subject
-          })
+          body: JSON.stringify({ images: selectedImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })), textInput, subject })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || '출제 오류');
         const newId = 'card_' + Date.now();
         appState.cards.unshift({
-          id: newId,
-          date: new Date().toISOString().slice(0, 10),
-          author: currentUser,
-          subject,
-          title: data.title,
-          theorySummary: data.theorySummary,
+          id: newId, date: new Date().toISOString().slice(0, 10), author: currentUser, subject,
+          title: data.title, theorySummary: data.theorySummary,
           questions: data.questions.map((q, idx) => ({ ...q, qid: 'q_' + Date.now() + '_' + idx, solvedBy: {} }))
         });
         selectedPostId = newId;
@@ -684,10 +495,11 @@
         alert('오류: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '✨ AI 이론 분량 분석 및 게시글 등록하기';
+        btn.textContent = '✨ AI 이론 분량 분석 및 인강문제 등록하기';
       }
     }
 
+    // 2. 인강문제
     async function generateMoreQuestions(cardId) {
       const card = appState.cards.find(c => c.id === cardId);
       if (!card) return;
@@ -735,15 +547,8 @@
       await saveState();
     }
 
-    function openPost(cardId) {
-      selectedPostId = cardId;
-      renderBank();
-    }
-
-    function closePost() {
-      selectedPostId = null;
-      renderBank();
-    }
+    function openPost(cardId) { selectedPostId = cardId; renderBank(); }
+    function closePost() { selectedPostId = null; renderBank(); }
 
     function filterBank(subject) {
       currentFilter = subject;
@@ -758,7 +563,6 @@
     function renderBank() {
       const listView = document.getElementById('boardListView');
       const detailView = document.getElementById('boardDetailView');
-
       if (selectedPostId) {
         const card = appState.cards.find(c => c.id === selectedPostId);
         if (card) {
@@ -807,21 +611,16 @@
             </article>`;
           typesetMath();
           return;
-        } else {
-          selectedPostId = null;
-        }
+        } else { selectedPostId = null; }
       }
-
       listView.classList.remove('hidden');
       detailView.classList.add('hidden');
-
       const rowsContainer = document.getElementById('bankBoardRows');
       const list = currentFilter === 'ALL' ? appState.cards : appState.cards.filter(c => c.subject === currentFilter);
       if (!list.length) {
-        rowsContainer.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">등록된 게시물이 없습니다. [이론·출제] 탭에서 첫 게시물을 올려보세요!</div>`;
+        rowsContainer.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">등록된 인강문제가 없습니다. [이론·출제] 탭에서 첫 게시물을 올려보세요!</div>`;
         return;
       }
-
       rowsContainer.innerHTML = list.map((card, i) => {
         const total = card.questions.length;
         const toriDone = card.questions.filter(q => q.solvedBy?.['토리']).length;
@@ -847,6 +646,7 @@
       typesetMath();
     }
 
+    // 3. 오답노트
     function setWrongFilter(user) {
       wrongUserFilter = user;
       ['ALL', '토리', '또또'].forEach(u => {
@@ -854,17 +654,14 @@
       });
       renderWrong();
     }
-
     async function toggleMastered(wid) {
       const item = appState.wrongNotes.find(w => w.wid === wid);
       if (item) { item.mastered = !item.mastered; await saveState(); }
     }
-
     async function removeWrong(wid) {
       appState.wrongNotes = appState.wrongNotes.filter(w => w.wid !== wid);
       await saveState();
     }
-
     function renderWrong() {
       const container = document.getElementById('wrongList');
       const list = wrongUserFilter === 'ALL' ? appState.wrongNotes : appState.wrongNotes.filter(w => w.user === wrongUserFilter);
@@ -890,9 +687,372 @@
       typesetMath();
     }
 
-    function changeMonth(d) { calDate.setMonth(calDate.getMonth() + d); renderCalendar(); }
-    function jumpToRegMonth() { calDate = new Date(2027, 1, 1); renderCalendar(); }
-    function jumpToExamMonth() { calDate = new Date(2027, 2, 1); renderCalendar(); }
+    // 4. 문제해설 로그
+    async function handleSolveImages(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      for (const f of files) {
+        if (selectedSolveImages.length >= 3) { alert('문제 사진은 한 번에 최대 3장까지 첨부 가능합니다.'); break; }
+        selectedSolveImages.push(await compressImage(f));
+      }
+      e.target.value = '';
+      renderSolveImagePreviews();
+    }
+    function removeSolveImage(idx) { selectedSolveImages.splice(idx, 1); renderSolveImagePreviews(); }
+    function clearSolveImages() { selectedSolveImages = []; renderSolveImagePreviews(); }
+    function renderSolveImagePreviews() {
+      const wrap = document.getElementById('solvePreviewContainer');
+      const grid = document.getElementById('solveImagePreviewGrid');
+      const label = document.getElementById('solveImgCountLabel');
+      if (!selectedSolveImages.length) { wrap.classList.add('hidden'); return; }
+      wrap.classList.remove('hidden');
+      label.textContent = `첨부된 문제 사진 ${selectedSolveImages.length}장`;
+      grid.innerHTML = selectedSolveImages.map((img, i) => `
+        <div class="relative group">
+          <img src="${img.preview}" class="h-24 w-full object-cover rounded-lg border border-slate-200" />
+          <button onclick="removeSolveImage(${i})" class="absolute top-1 right-1 bg-slate-900/80 text-white text-[10px] px-1.5 py-0.5 rounded">✕</button>
+        </div>`).join('');
+    }
+
+    async function analyzeProblemLog() {
+      const textInput = document.getElementById('solveTextInput').value.trim();
+      const subject = document.getElementById('solveSubjectSelect').value;
+      if (!selectedSolveImages.length && !textInput) return alert('어렵거나 중요한 문제 사진을 첨부하거나 내용을 입력해 주세요.');
+      const btn = document.getElementById('solveBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ AI가 문제 텍스트를 추출하고 해설을 작성하는 중...';
+      try {
+        const res = await apiFetch('/api/solve-problem', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ images: selectedSolveImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })), textInput, subject })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '문제 분석 오류');
+        appState.solvedLogs.unshift({
+          lid: 'log_' + Date.now(), date: new Date().toISOString().slice(0, 10), author: currentUser, subject,
+          title: data.title || '기록된 문제 풀이', extractedQuestion: data.extractedQuestion || textInput,
+          choices: Array.isArray(data.choices) ? data.choices : [],
+          answerIndex: typeof data.answerIndex === 'number' ? data.answerIndex : 0,
+          answerText: data.answerText || '', explanation: data.explanation || '', showAnswer: true
+        });
+        await saveState();
+        document.getElementById('solveTextInput').value = '';
+        clearSolveImages();
+        renderSolveLogs();
+      } catch (err) {
+        alert('오류: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 문제 텍스트 추출 및 AI 해설 로그 남기기';
+      }
+    }
+
+    function toggleSolveAnswer(lid) {
+      const log = appState.solvedLogs.find(l => l.lid === lid);
+      if (log) { log.showAnswer = !log.showAnswer; renderSolveLogs(); }
+    }
+    async function sendSolveLogToWrong(lid) {
+      const log = appState.solvedLogs.find(l => l.lid === lid);
+      if (!log) return;
+      const exists = appState.wrongNotes.some(w => w.qid === lid && w.user === currentUser);
+      if (exists) appState.wrongNotes = appState.wrongNotes.filter(w => !(w.qid === lid && w.user === currentUser));
+      else appState.wrongNotes.unshift({
+        wid: 'w_' + Date.now(), qid: lid, cardId: 'solve_log', user: currentUser,
+        subject: log.subject, title: '[문제해설] ' + log.title, question: log.extractedQuestion,
+        choices: log.choices.length ? log.choices : [log.answerText || '해설 참조'],
+        answerIndex: log.choices.length ? log.answerIndex : 0, explanation: log.explanation,
+        date: new Date().toISOString().slice(0, 10), mastered: false
+      });
+      await saveState();
+    }
+    async function deleteSolveLog(lid) {
+      if (!confirm('이 문제해설 로그를 삭제할까요?')) return;
+      appState.solvedLogs = appState.solvedLogs.filter(l => l.lid !== lid);
+      await saveState();
+    }
+    function filterSolveLogs(subject) {
+      solveFilter = subject;
+      document.querySelectorAll('.solve-filter-btn').forEach(btn => {
+        const active = btn.textContent === (subject === 'ALL' ? '전체 로그' : subject);
+        btn.className = active ? 'solve-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white' : 'solve-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600';
+      });
+      renderSolveLogs();
+    }
+    function renderSolveLogs() {
+      const container = document.getElementById('solveLogList');
+      const list = solveFilter === 'ALL' ? appState.solvedLogs : appState.solvedLogs.filter(l => l.subject === solveFilter);
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-400">아직 기록된 문제해설 로그가 없습니다. 위에서 어렵거나 중요한 문제를 올려주세요!</div>`;
+        return;
+      }
+      container.innerHTML = list.map((log, idx) => {
+        const inW = appState.wrongNotes.some(w => w.qid === log.lid && w.user === currentUser);
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${log.subject}</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${log.author}</span>
+                <span class="text-xs text-slate-400">${log.date}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="sendSolveLogToWrong('${log.lid}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${inW ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-white border-slate-200 text-slate-500'}">${inW ? '★ 오답저장됨' : '☆ 오답담기'}</button>
+                <button onclick="deleteSolveLog('${log.lid}')" class="text-xs text-slate-400 hover:text-rose-600">삭제</button>
+              </div>
+            </div>
+            <div>
+              <h3 class="font-bold text-base text-slate-900 mb-2"><span class="text-emerald-600 mr-1">#${list.length - idx}</span>${log.title}</h3>
+              <div class="bg-slate-50 rounded-xl p-4 text-sm text-slate-800 leading-relaxed whitespace-pre-line border border-slate-200/70">${log.extractedQuestion}</div>
+            </div>
+            ${log.choices && log.choices.length ? `
+              <div class="grid sm:grid-cols-2 gap-2 text-xs">
+                ${log.choices.map((c, cIdx) => {
+                  const isAns = log.showAnswer && cIdx === log.answerIndex;
+                  return `<div class="px-3.5 py-2.5 rounded-lg border ${isAns ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold' : 'bg-white border-slate-200 text-slate-700'}">${cIdx + 1}. ${c}</div>`;
+                }).join('')}
+              </div>` : ''}
+            <div class="pt-1">
+              <button onclick="toggleSolveAnswer('${log.lid}')" class="text-xs font-bold text-indigo-600 hover:underline">
+                ${log.showAnswer ? '▲ 정답 및 상세 해설 접기 (복습용 가리기)' : '▼ 정답 및 상세 해설 펼쳐보기'}
+              </button>
+              ${log.showAnswer ? `
+                <div class="mt-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 p-4 text-xs sm:text-sm text-slate-700 space-y-2 leading-relaxed">
+                  <div class="font-bold text-emerald-700">✅ 정답: ${log.answerText}</div>
+                  <div class="whitespace-pre-line">${log.explanation}</div>
+                </div>` : ''}
+            </div>
+          </article>`;
+      }).join('');
+      typesetMath();
+    }
+
+    // 5. 모의고사 CBT
+    function toggleNewMockTitle() {
+      const isNew = document.getElementById('mockTargetSelect').value === 'NEW';
+      document.getElementById('newMockSourceWrap').classList.toggle('hidden', !isNew);
+      document.getElementById('newMockTitleWrap').classList.toggle('hidden', !isNew);
+    }
+    async function handleMockImages(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      for (const f of files) {
+        if (selectedMockImages.length >= 6) { alert('한 번에 최대 6장까지 첨부 가능합니다.'); break; }
+        selectedMockImages.push(await compressImage(f));
+      }
+      e.target.value = '';
+      renderMockImagePreviews();
+    }
+    function removeMockImage(idx) { selectedMockImages.splice(idx, 1); renderMockImagePreviews(); }
+    function clearMockImages() { selectedMockImages = []; renderMockImagePreviews(); }
+    function renderMockImagePreviews() {
+      const wrap = document.getElementById('mockPreviewContainer');
+      const grid = document.getElementById('mockImagePreviewGrid');
+      const label = document.getElementById('mockImgCountLabel');
+      if (!selectedMockImages.length) { wrap.classList.add('hidden'); return; }
+      wrap.classList.remove('hidden');
+      label.textContent = `첨부된 시험지 사진 ${selectedMockImages.length}장`;
+      grid.innerHTML = selectedMockImages.map((img, i) => `
+        <div class="relative group">
+          <img src="${img.preview}" class="h-20 w-full object-cover rounded-lg border border-slate-200" />
+          <button onclick="removeMockImage(${i})" class="absolute top-1 right-1 bg-slate-900/80 text-white text-[10px] px-1.5 py-0.5 rounded">✕</button>
+        </div>`).join('');
+    }
+
+    async function uploadMockPages() {
+      if (!selectedMockImages.length) return alert('모의고사 시험지 사진을 첨부해 주세요.');
+      const targetId = document.getElementById('mockTargetSelect').value;
+      const source = document.getElementById('newMockSource').value;
+      const newTitle = document.getElementById('newMockTitle').value.trim();
+      const subject = document.getElementById('mockSubjectSelect').value;
+      if (targetId === 'NEW' && !newTitle) return alert('새 모의고사 제목을 입력해 주세요.');
+
+      let existingMock = targetId === 'NEW' ? null : appState.mockExams.find(m => m.mid === targetId);
+      const startNum = existingMock ? existingMock.questions.length + 1 : 1;
+
+      const btn = document.getElementById('mockUploadBtn');
+      btn.disabled = true;
+      btn.textContent = `⏳ AI가 시험지(${selectedMockImages.length}장) 문항을 추출하는 중...`;
+      try {
+        const res = await apiFetch('/api/parse-mock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ images: selectedMockImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })), subject, startNum })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '시험지 변환 오류');
+
+        const mappedQs = (data.questions || []).map((q, idx) => ({
+          qid: 'mq_' + Date.now() + '_' + idx,
+          qNum: q.qNum || (startNum + idx),
+          subSubject: q.subSubject || subject,
+          question: q.question,
+          choices: q.choices || ['보기1', '보기2', '보기3', '보기4'],
+          answerIndex: typeof q.answerIndex === 'number' ? q.answerIndex : 0,
+          explanation: q.explanation || '',
+          solvedBy: {}
+        }));
+
+        if (!existingMock) {
+          const newId = 'mock_' + Date.now();
+          appState.mockExams.unshift({ mid: newId, source, date: new Date().toISOString().slice(0, 10), author: currentUser, title: newTitle, questions: mappedQs });
+          selectedMockId = newId;
+        } else {
+          existingMock.questions.push(...mappedQs);
+          selectedMockId = existingMock.mid;
+        }
+
+        await saveState();
+        document.getElementById('newMockTitle').value = '';
+        clearMockImages();
+        renderMocks();
+      } catch (err) {
+        alert('오류: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📥 시험지 사진 변환 후 모의고사 CBT에 추가하기';
+      }
+    }
+
+    async function answerMockQuestion(mockId, qid, choiceIdx) {
+      const mock = appState.mockExams.find(m => m.mid === mockId);
+      const q = mock?.questions.find(item => item.qid === qid);
+      if (!q) return;
+      if (!q.solvedBy) q.solvedBy = {};
+      q.solvedBy[currentUser] = { selected: choiceIdx, isCorrect: choiceIdx === q.answerIndex, date: new Date().toISOString().slice(0, 10) };
+      await saveState();
+    }
+    async function resetMyMockAnswers() {
+      const mock = appState.mockExams.find(m => m.mid === selectedMockId);
+      if (!mock || !confirm(`${currentUser}님의 이 모의고사 풀이 기록을 초기화할까요?`)) return;
+      mock.questions.forEach(q => { if (q.solvedBy) delete q.solvedBy[currentUser]; });
+      await saveState();
+    }
+    async function toggleMockWrongNote(mockId, qid) {
+      const mock = appState.mockExams.find(m => m.mid === mockId);
+      const q = mock?.questions.find(item => item.qid === qid);
+      if (!q) return;
+      const idx = appState.wrongNotes.findIndex(w => w.qid === qid && w.user === currentUser);
+      if (idx >= 0) appState.wrongNotes.splice(idx, 1);
+      else appState.wrongNotes.unshift({
+        wid: 'w_' + Date.now(), qid, cardId: mockId, user: currentUser,
+        subject: q.subSubject || mock.source, title: `[${mock.source}] ${mock.title} (${q.qNum}번)`,
+        question: q.question, choices: q.choices, answerIndex: q.answerIndex, explanation: q.explanation,
+        date: new Date().toISOString().slice(0, 10), mastered: false
+      });
+      await saveState();
+    }
+    async function deleteMockPost(mid) {
+      if (!confirm('이 모의고사 게시물을 삭제할까요?')) return;
+      appState.mockExams = appState.mockExams.filter(m => m.mid !== mid);
+      if (selectedMockId === mid) selectedMockId = null;
+      await saveState();
+    }
+    function openMockPost(mid) { selectedMockId = mid; renderMocks(); }
+    function closeMockPost() { selectedMockId = null; renderMocks(); }
+    function filterMocks(src) {
+      mockFilter = src;
+      selectedMockId = null;
+      document.querySelectorAll('.mock-filter-btn').forEach(btn => {
+        const active = btn.textContent === (src === 'ALL' ? '전체' : src);
+        btn.className = active ? 'mock-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white' : 'mock-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600';
+      });
+      renderMocks();
+    }
+
+    function renderMocks() {
+      const sel = document.getElementById('mockTargetSelect');
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = `<option value="NEW">+ 새 모의고사 회차 만들기</option>` +
+          appState.mockExams.map(m => `<option value="${m.mid}">➕ 이어올리기: [${m.source}] ${m.title} (${m.questions.length}문항)</option>`).join('');
+        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        toggleNewMockTitle();
+      }
+
+      const listView = document.getElementById('mockListView');
+      const detailView = document.getElementById('mockDetailView');
+      if (selectedMockId) {
+        const mock = appState.mockExams.find(m => m.mid === selectedMockId);
+        if (mock) {
+          listView.classList.add('hidden');
+          detailView.classList.remove('hidden');
+          const total = mock.questions.length;
+          const solved = mock.questions.filter(q => q.solvedBy?.[currentUser]).length;
+          const correct = mock.questions.filter(q => q.solvedBy?.[currentUser]?.isCorrect).length;
+          document.getElementById('mockScoreBadge').textContent = `${currentUser} 풀이: ${solved}/${total}문항 (정답 ${correct}개 · ${total ? Math.round((correct / total) * 100) : 0}점)`;
+          document.getElementById('mockDetailContainer').innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                <div>
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${mock.source} · 총 ${total}문항</span>
+                  <span class="text-xs text-slate-400 ml-2">${mock.date} · 등록: ${mock.author}</span>
+                  <h3 class="text-lg sm:text-xl font-bold mt-1.5">${mock.title}</h3>
+                </div>
+                <button onclick="deleteMockPost('${mock.mid}')" class="text-xs text-slate-400 hover:text-rose-600">시험지 삭제</button>
+              </div>
+              <div class="space-y-4">
+                ${mock.questions.map((q, idx) => {
+                  const rec = q.solvedBy?.[currentUser];
+                  const inW = appState.wrongNotes.some(w => w.qid === q.qid && w.user === currentUser);
+                  return `
+                    <div class="rounded-xl border ${rec ? (rec.isCorrect ? 'border-emerald-200 bg-emerald-50/20' : 'border-rose-200 bg-rose-50/20') : 'border-slate-200'} p-4 space-y-3">
+                      <div class="flex justify-between items-start gap-2">
+                        <div class="font-semibold text-sm leading-relaxed whitespace-pre-line">
+                          <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 text-white mr-1.5">${q.qNum || (idx + 1)}번</span>
+                          <span class="text-[11px] text-indigo-600 font-bold mr-1">[${q.subSubject || '일반'}]</span>
+                          ${q.question}
+                        </div>
+                        <button onclick="toggleMockWrongNote('${mock.mid}', '${q.qid}')" class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold border ${inW ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-white border-slate-200 text-slate-500'}">${inW ? '★ 오답저장됨' : '☆ 오답담기'}</button>
+                      </div>
+                      <div class="grid sm:grid-cols-2 gap-2">
+                        ${q.choices.map((ch, cIdx) => {
+                          let st = 'bg-white border-slate-200 hover:border-indigo-400 text-slate-700';
+                          if (rec) {
+                            if (cIdx === q.answerIndex) st = 'bg-emerald-600 border-emerald-600 text-white font-bold';
+                            else if (cIdx === rec.selected) st = 'bg-rose-600 border-rose-600 text-white font-bold';
+                            else st = 'bg-white border-slate-200 text-slate-400';
+                          }
+                          return `<button onclick="answerMockQuestion('${mock.mid}', '${q.qid}', ${cIdx})" class="text-left px-3.5 py-2.5 rounded-lg border text-xs leading-relaxed ${st}">${cIdx + 1}. ${ch}</button>`;
+                        }).join('')}
+                      </div>
+                      ${rec ? `<div class="text-xs bg-white rounded-lg p-3 border border-slate-200 text-slate-600 leading-relaxed whitespace-pre-line"><strong class="${rec.isCorrect ? 'text-emerald-600' : 'text-rose-600'}">${rec.isCorrect ? '⭕ 정답!' : '❌ 오답!'}</strong> ${q.explanation}</div>` : ''}
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>`;
+          typesetMath();
+          return;
+        } else { selectedMockId = null; }
+      }
+
+      listView.classList.remove('hidden');
+      detailView.classList.add('hidden');
+      const rows = document.getElementById('mockBoardRows');
+      const list = mockFilter === 'ALL' ? appState.mockExams : appState.mockExams.filter(m => m.source === mockFilter);
+      if (!list.length) {
+        rows.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">등록된 모의고사가 없습니다. 위에서 시험지 사진을 올려 첫 CBT 모의고사를 만들어보세요!</div>`;
+        return;
+      }
+      rows.innerHTML = list.map(m => {
+        const total = m.questions.length;
+        const toriDone = m.questions.filter(q => q.solvedBy?.['토리']).length;
+        const tottoDone = m.questions.filter(q => q.solvedBy?.['또또']).length;
+        return `
+          <div onclick="openMockPost('${m.mid}')" class="p-4 sm:flex sm:items-center sm:justify-between gap-2 hover:bg-emerald-50/40 cursor-pointer transition">
+            <div class="font-bold text-sm text-slate-800 flex items-center gap-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${m.source}</span>
+              <span>${m.title}</span>
+              <span class="text-xs font-semibold text-indigo-600">[${total}/80문항]</span>
+            </div>
+            <div class="flex items-center gap-2 mt-2 sm:mt-0 text-[11px]">
+              <span class="px-2 py-0.5 rounded ${toriDone === total && total > 0 ? 'bg-emerald-100 text-emerald-700 font-bold' : 'bg-slate-100 text-slate-600'}">토리 ${toriDone}/${total}</span>
+              <span class="px-2 py-0.5 rounded ${tottoDone === total && total > 0 ? 'bg-emerald-100 text-emerald-700 font-bold' : 'bg-slate-100 text-slate-600'}">또또 ${tottoDone}/${total}</span>
+              <span class="text-slate-400 ml-1">${m.date}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
 
     function updateDday() {
       const badge = document.getElementById('ddayBadge');
@@ -900,56 +1060,16 @@
       badge.textContent = diff > 0 ? `RI시험(3/28) D-${diff}` : (diff === 0 ? '🔥 RI 시험 D-DAY' : `RI 시험 완료`);
     }
 
-    function renderCalendar() {
-      const y = calDate.getFullYear(), m = calDate.getMonth();
-      document.getElementById('calMonthTitle').textContent = `${y}년 ${m + 1}월 학습 달력`;
-
-      const first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
-      let html = '';
-      for (let i = 0; i < first; i++) html += `<div class="h-24 rounded-xl bg-slate-50/50"></div>`;
-      for (let d = 1; d <= last; d++) {
-        const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const cc = appState.cards.filter(c => c.date === ds).length;
-        const sc = appState.solvedLogs.filter(l => l.date === ds).length;
-        let t1 = 0, t2 = 0;
-        appState.cards.forEach(c => c.questions.forEach(q => {
-          if (q.solvedBy?.['토리']?.date === ds) t1++;
-          if (q.solvedBy?.['또또']?.date === ds) t2++;
-        }));
-
-        const isExam = ds === RI_EXAM_DATE;
-        const isReg = ds >= RI_REG_START && ds <= RI_REG_END;
-        const borderClass = isExam
-          ? 'border-rose-500 ring-2 ring-rose-200 bg-rose-50/50'
-          : (isReg ? 'border-sky-400 bg-sky-50/40' : 'border-slate-200 bg-white');
-
-        html += `
-          <div class="h-24 rounded-xl border ${borderClass} p-1.5 flex flex-col justify-between overflow-hidden">
-            <div class="flex justify-between items-center">
-              <span class="text-xs font-bold ${isExam ? 'text-rose-600' : (isReg ? 'text-sky-700' : '')}">${d}</span>
-              ${isExam ? '<span class="text-[9px] font-extrabold bg-rose-600 text-white px-1.5 py-0.5 rounded">🎯 RI시험</span>' : ''}
-              ${!isExam && isReg ? '<span class="text-[9px] font-extrabold bg-sky-600 text-white px-1.5 py-0.5 rounded">📝 원서접수</span>' : ''}
-            </div>
-            <div class="space-y-0.5 text-[10px] leading-tight">
-              ${cc ? `<div class="bg-indigo-50 text-indigo-700 px-1 rounded truncate">게시 ${cc}건</div>` : ''}
-              ${sc ? `<div class="bg-purple-50 text-purple-700 px-1 rounded truncate">해설 ${sc}건</div>` : ''}
-              ${t1 ? `<div class="bg-emerald-50 text-emerald-700 px-1 rounded truncate">토리 ${t1}문</div>` : ''}
-              ${t2 ? `<div class="bg-amber-50 text-amber-700 px-1 rounded truncate">또또 ${t2}문</div>` : ''}
-            </div>
-          </div>`;
-      }
-      document.getElementById('calendarGrid').innerHTML = html;
-    }
-
     function renderAll() {
       document.getElementById('solveCount').textContent = appState.solvedLogs.length;
+      document.getElementById('mockCount').textContent = appState.mockExams.length;
       document.getElementById('cardCount').textContent = appState.cards.length;
       document.getElementById('wrongCount').textContent = appState.wrongNotes.length;
       updateDday();
       renderSolveLogs();
+      renderMocks();
       renderBank();
       renderWrong();
-      renderCalendar();
     }
 
     window.addEventListener('DOMContentLoaded', typesetMath);
