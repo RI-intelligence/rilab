@@ -203,7 +203,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
           <div>
             <h2 class="text-lg font-bold">📋 실전 모의고사 (80문항) 사진 업로드 & CBT</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">1~4과목(각 1~20번) 시험지 사진을 올린 뒤, 마지막에 [5. 답지] 사진을 올리면 일괄 반영됩니다.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">1~4과목(각 1~20번) 시험지 사진을 올린 뒤, 마지막에 [5. 답지] 사진을 올리면 정답과 해설이 일괄 교정됩니다.</p>
           </div>
           <div class="grid sm:grid-cols-3 gap-3">
             <div>
@@ -937,12 +937,20 @@
         if (!existingMock) return alert('답지를 적용할 기존 모의고사 회차를 [대상 모의고사 선택]에서 먼저 골라주세요.');
         const btn = document.getElementById('mockUploadBtn');
         btn.disabled = true;
-        btn.textContent = `⏳ AI가 답지 사진(${selectedMockImages.length}장)을 분석해 반영하는 중...`;
+        btn.textContent = `⏳ AI가 답지(${selectedMockImages.length}장)를 분석해 정답과 해설을 재작성하는 중...`;
         try {
           const res = await apiFetch('/api/apply-answer-key', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ images: selectedMockImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })) })
+            body: JSON.stringify({
+              images: selectedMockImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })),
+              existingQuestions: existingMock.questions.map(q => ({
+                qNum: q.qNum,
+                subSubject: q.subSubject,
+                question: q.question,
+                choices: q.choices
+              }))
+            })
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || '답지 변환 오류');
@@ -971,7 +979,7 @@
           await saveState();
           clearMockImages();
           renderMocks();
-          alert(`총 ${updatedCount}개 문항에 답지가 반영되었습니다! 하단 게시물을 눌러 확인하세요.`);
+          alert(`총 ${updatedCount}개 문항에 답지 정답 및 해설이 교정 반영되었습니다!`);
         } catch (err) {
           alert('오류: ' + err.message);
         } finally {
