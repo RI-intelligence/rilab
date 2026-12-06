@@ -215,17 +215,26 @@ export default {
       }
 
       if (url.pathname === "/api/apply-answer-key" && request.method === "POST") {
-        const { images } = await request.json();
+        const { images, existingQuestions } = await request.json();
+
+        const qSummary = Array.isArray(existingQuestions)
+          ? existingQuestions.map(q => `[${q.subSubject}] ${q.qNum}번: ${q.question} / 보기: ${(q.choices || []).map((c, i) => `${i + 1})${c}`).join(" | ")}`).join("\n")
+          : "";
 
         const keyPrompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 모의고사 정답지·해설지 분석 전문가입니다.
-이 시험은 4개 과목별로 각각 1~20번이 부여되어 있습니다. 첨부된 정답표 또는 해설지 사진에서 과목명(subSubject)과 문항 번호(qNum)별 정답 번호·해설을 빠짐없이 추출하세요.
+이 시험은 4개 과목별로 각각 1~20번이 부여되어 있습니다. 첨부된 정답표 또는 해설지 사진에서 과목명(subSubject)과 문항 번호(qNum)별 정답 번호를 빠짐없이 추출하고, 확정된 실제 정답 번호를 기준으로 정확한 풀이 해설(explanation)을 작성하세요.
 
-[추출 규칙]
+[추출 및 해설 생성 규칙]
 1. subSubject는 반드시 "원자력이론", "방사선취급기술", "방사선장해방어", "원자력관계법령" 중 하나로 표기하세요.
 2. qNum은 각 과목 내 문항 번호(1~20) 숫자입니다.
 3. answerIndex는 0부터 시작하는 숫자로 변환하세요. (① 또는 1 → 0, ② 또는 2 → 1, ③ 또는 3 → 2, ④ 또는 4 → 3)
-4. 해설 내용이 있으면 explanation에 정리하고, 정답 번호만 있는 표 형태라면 빈 문자열("")로 두세요.
+4. explanation 작성(필수):
+   - 사진에 해설이 함께 적혀 있으면 그 내용을 바탕으로 정리하고,
+   - 사진에 정답 번호만 있는 표 형태라면 아래 제공된 [기존 문항 목록]과 답지에서 확정된 실제 정답 번호(answerIndex)를 대조하여, 왜 그 번호가 정답이고 나머지 보기는 왜 틀렸는지 정확한 RI 해설을 새로 작성하세요.
 5. 수식·지수·그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
+
+[기존 문항 목록]
+${qSummary}
 
 반드시 아래 순수 JSON 형식으로만 응답하세요.
 {
@@ -234,7 +243,7 @@ export default {
       "subSubject": "원자력이론",
       "qNum": 1,
       "answerIndex": 2,
-      "explanation": "해설지가 있는 경우 상세 풀이 (없으면 빈 문자열)"
+      "explanation": "확정된 실제 정답 번호 기준 상세 풀이 및 오답 근거 해설"
     }
   ]
 }`;
