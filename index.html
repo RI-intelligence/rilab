@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RI:LAB — 개별 학습 & AI 출제 시스템</title>
+  <title>RI:LAB — 2인 공동 학습 & AI 출제 시스템</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -203,7 +203,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
           <div>
             <h2 class="text-lg font-bold">📋 실전 모의고사 (80문항) 사진 업로드 & CBT</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">1~4과목(각 1~20번) 시험지 사진을 올린 뒤, 마지막에 [5. 답지] 사진을 올리면 정답과 해설이 일괄 교정됩니다.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">1~4과목(각 1~20번) 시험지 사진을 올린 뒤, 마지막에 [5. 답지] 사진을 올리면 정답 매칭 후 해설까지 자동 생성됩니다.</p>
           </div>
           <div class="grid sm:grid-cols-3 gap-3">
             <div>
@@ -303,6 +303,15 @@
       return fetch(url, { ...options, headers });
     }
 
+    async function safeJson(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error(`서버 응답 지연 (HTTP ${res.status}). 다시 시도해 주세요.`);
+      }
+    }
+
     function showLockScreen(msg = '') {
       document.getElementById('lockScreen').classList.remove('hidden');
       document.getElementById('appShell').classList.add('hidden');
@@ -390,7 +399,7 @@
           showLockScreen('비밀번호 인증이 필요합니다.');
           return;
         }
-        const data = await res.json();
+        const data = await safeJson(res);
         appState = {
           cards: data.cards || [],
           wrongNotes: data.wrongNotes || [],
@@ -424,13 +433,13 @@
         reader.onload = e => {
           const img = new Image();
           img.onload = () => {
-            const maxW = 1400;
+            const maxW = 1280;
             let w = img.width, h = img.height;
             if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
             const canvas = document.createElement('canvas');
             canvas.width = w; canvas.height = h;
             canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
             resolve({ preview: dataUrl, base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
           };
           img.src = e.target.result;
@@ -439,7 +448,7 @@
       });
     }
 
-    // 공용 문제별 댓글 기능 (인강문제 & 모의고사 공용)
+    // 공용 문제별 댓글 기능
     async function addQuestionComment(type, parentId, qid, inputId) {
       const inputEl = document.getElementById(inputId);
       const text = inputEl ? inputEl.value.trim() : '';
@@ -535,7 +544,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ images: selectedImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })), textInput, subject })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.error || '출제 오류');
         const newId = 'card_' + Date.now();
         appState.cards.unshift({
@@ -569,7 +578,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ title: card.title, theorySummary: card.theorySummary, existingQuestions: card.questions, subject: card.subject })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.error || '추가 출제 실패');
         card.questions.push(...data.questions.map((q, idx) => ({ ...q, qid: 'q_' + Date.now() + '_m_' + idx, solvedBy: {}, comments: [] })));
         await saveState();
@@ -787,7 +796,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ images: selectedSolveImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })), textInput, subject })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.error || '문제 분석 오류');
         appState.solvedLogs.unshift({
           lid: 'log_' + Date.now(), date: new Date().toISOString().slice(0, 10), author: currentUser, subject,
@@ -887,7 +896,7 @@
       typesetMath();
     }
 
-    // 5. 모의고사 CBT & 답지 반영
+    // 5. 모의고사 CBT & 답지 반영 (2단계 초고속 매칭 + 과목별 분할 해설 생성)
     function toggleNewMockTitle() {
       const isNew = document.getElementById('mockTargetSelect').value === 'NEW';
       document.getElementById('newMockSourceWrap').classList.toggle('hidden', !isNew);
@@ -937,54 +946,86 @@
         if (!existingMock) return alert('답지를 적용할 기존 모의고사 회차를 [대상 모의고사 선택]에서 먼저 골라주세요.');
         const btn = document.getElementById('mockUploadBtn');
         btn.disabled = true;
-        btn.textContent = `⏳ AI가 답지(${selectedMockImages.length}장)를 분석해 정답과 해설을 재작성하는 중...`;
+        btn.textContent = `⏳ 1단계: 답지(${selectedMockImages.length}장) 정답 번호 추출 중...`;
         try {
+          // 1단계: 정답표 사진에서 정답 번호만 초고속 추출
           const res = await apiFetch('/api/apply-answer-key', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              images: selectedMockImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })),
-              existingQuestions: existingMock.questions.map(q => ({
-                qNum: q.qNum,
-                subSubject: q.subSubject,
-                question: q.question,
-                choices: q.choices
-              }))
+              images: selectedMockImages.map(i => ({ base64: i.base64, mimeType: i.mimeType }))
             })
           });
-          const data = await res.json();
+          const data = await safeJson(res);
           if (!res.ok) throw new Error(data.error || '답지 변환 오류');
 
           let updatedCount = 0;
+          const updatedSubs = new Set();
+
           (data.answers || []).forEach(ans => {
+            const normNum = Number(ans.qNum);
+            const rawNum = Number(ans.rawNum || ans.qNum);
             let targetQ = existingMock.questions.find(q =>
-              Number(q.qNum) === Number(ans.qNum) &&
-              ans.subSubject && q.subSubject === ans.subSubject
+              q.subSubject === ans.subSubject &&
+              (Number(q.qNum) === normNum || Number(q.qNum) === rawNum)
             );
             if (!targetQ) {
-              const sameNums = existingMock.questions.filter(q => Number(q.qNum) === Number(ans.qNum));
+              const sameNums = existingMock.questions.filter(q => Number(q.qNum) === normNum || Number(q.qNum) === rawNum);
               if (sameNums.length === 1) targetQ = sameNums[0];
             }
             if (targetQ && typeof ans.answerIndex === 'number') {
               targetQ.answerIndex = ans.answerIndex;
               if (ans.subSubject) targetQ.subSubject = ans.subSubject;
-              if (ans.explanation && ans.explanation.trim()) {
-                targetQ.explanation = ans.explanation.trim();
-              }
+              targetQ.explanation = `답지 확정 정답: ${ans.answerIndex + 1}번 (해설 생성 중...)`;
               if (targetQ.solvedBy) {
                 Object.keys(targetQ.solvedBy).forEach(u => {
                   targetQ.solvedBy[u].isCorrect = targetQ.solvedBy[u].selected === ans.answerIndex;
                 });
               }
               updatedCount++;
+              updatedSubs.add(targetQ.subSubject);
             }
           });
 
-          selectedMockId = null;
           await saveState();
+
+          // 2단계: 정답이 반영된 과목별로 20문항씩 나누어 확정 정답 기준 해설 생성
+          const subList = Array.from(updatedSubs);
+          for (let i = 0; i < subList.length; i++) {
+            const subName = subList[i];
+            btn.textContent = `⏳ 2단계: [${subName}] 확정 정답 해설 작성 중 (${i + 1}/${subList.length})...`;
+            const subQs = existingMock.questions
+              .filter(q => q.subSubject === subName)
+              .map(q => ({
+                qNum: q.qNum,
+                q: q.question,
+                c: q.choices,
+                ans: q.answerIndex
+              }));
+
+            if (subQs.length) {
+              const expRes = await apiFetch('/api/explain-mock-batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ subject: subName, questions: subQs })
+              });
+              const expData = await safeJson(expRes);
+              if (expRes.ok && Array.isArray(expData.explanations)) {
+                expData.explanations.forEach(item => {
+                  const tq = existingMock.questions.find(q => q.subSubject === subName && Number(q.qNum) === Number(item.qNum));
+                  if (tq && item.explanation) {
+                    tq.explanation = item.explanation;
+                  }
+                });
+                await saveState();
+              }
+            }
+          }
+
+          selectedMockId = null;
           clearMockImages();
           renderMocks();
-          alert(`총 ${updatedCount}개 문항에 답지 정답 및 해설이 교정 반영되었습니다!`);
+          alert(`총 ${updatedCount}개 문항의 답지 정답 및 확정 해설 반영이 완료되었습니다!`);
         } catch (err) {
           alert('오류: ' + err.message);
         } finally {
@@ -1006,20 +1047,24 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ images: selectedMockImages.map(i => ({ base64: i.base64, mimeType: i.mimeType })), subject, startNum })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.error || '시험지 변환 오류');
 
-        const mappedQs = (data.questions || []).map((q, idx) => ({
-          qid: 'mq_' + Date.now() + '_' + idx,
-          qNum: q.qNum || (startNum + idx),
-          subSubject: q.subSubject || subject,
-          question: q.question,
-          choices: q.choices || ['보기1', '보기2', '보기3', '보기4'],
-          answerIndex: typeof q.answerIndex === 'number' ? q.answerIndex : 0,
-          explanation: q.explanation || '',
-          solvedBy: {},
-          comments: []
-        }));
+        const mappedQs = (data.questions || []).map((q, idx) => {
+          let qn = Number(q.qNum || (startNum + idx));
+          if (qn > 20 && qn <= 40) qn = qn - 20;
+          return {
+            qid: 'mq_' + Date.now() + '_' + idx,
+            qNum: qn,
+            subSubject: q.subSubject || subject,
+            question: q.question,
+            choices: q.choices || ['보기1', '보기2', '보기3', '보기4'],
+            answerIndex: typeof q.answerIndex === 'number' ? q.answerIndex : 0,
+            explanation: q.explanation || '',
+            solvedBy: {},
+            comments: []
+          };
+        });
 
         if (!existingMock) {
           const newId = 'mock_' + Date.now();
