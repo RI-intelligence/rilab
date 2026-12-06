@@ -11,7 +11,14 @@ async function callGemini(apiKey, payload) {
           body: JSON.stringify(payload),
         }
       );
-      const data = await res.json();
+      const text = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        lastErr = `AI 응답 파싱 오류 (HTTP ${res.status})`;
+        continue;
+      }
       if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
         return data.candidates[0].content.parts[0].text;
       }
@@ -128,7 +135,7 @@ export default {
 
         const rawText = await callGemini(env.GEMINI_API_KEY, {
           contents: [{ parts }],
-          generationConfig: { temperature: 0.25, responseMimeType: "application/json" },
+          generationConfig: { temperature: 0.25, maxOutputTokens: 8192, responseMimeType: "application/json" },
         });
         return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
@@ -166,7 +173,7 @@ export default {
 
         const rawText = await callGemini(env.GEMINI_API_KEY, {
           contents: [{ parts }],
-          generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
+          generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: "application/json" },
         });
         return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
@@ -178,8 +185,8 @@ export default {
 첨부된 모의고사 시험지 사진에서 모든 객관식 문항을 순서대로 빠짐없이 읽어(OCR) CBT 데이터로 변환하세요.
 
 [변환 규칙 - 각 과목별 1~20번 체계]
-1. 문항 번호(qNum): 사진에 인쇄된 각 과목별 문항 번호(1~20)를 그대로 숫자로 추출하세요. (인쇄 번호가 안 보일 때만 ${startNum || 1}번부터 순차 부여)
-2. 과목 판별(subSubject): 한 사진에 여러 과목이 섞여 있더라도 사진 속 과목 제목이나 문제 내용을 분석하여 반드시 다음 4개 중 하나로 정확히 분류하세요: "원자력이론", "방사선취급기술", "방사선장해방어", "원자력관계법령" (기본 참고 과목: ${subject || "원자력이론"})
+1. 문항 번호(qNum): 사진에 인쇄된 문항 번호를 추출하되, 한 교시에 21~40번으로 이어진 과목도 각 과목 내 순서(1~20)에 맞춰 추출하세요. (인쇄 번호가 안 보일 때만 ${startNum || 1}번부터 순차 부여)
+2. 과목 판별(subSubject): 사진 속 과목 제목이나 문제 내용을 분석하여 반드시 다음 4개 중 하나로 정확히 분류하세요: "원자력이론", "방사선취급기술", "방사선장해방어", "원자력관계법령" (기본 참고 과목: ${subject || "원자력이론"})
 3. 정답 및 해설: 사진에 정답 표시가 있으면 따르고, 없으면 RI 전문가로서 물리·법령 사실을 철저히 검수하여 정확한 answerIndex(0~3)와 풀이 해설을 작성하세요.
 4. 수식 표기: 수식·지수·그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
 
@@ -209,42 +216,36 @@ export default {
 
         const rawText = await callGemini(env.GEMINI_API_KEY, {
           contents: [{ parts }],
-          generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+          generationConfig: { temperature: 0.1, maxOutputTokens: 8192, responseMimeType: "application/json" },
         });
         return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       if (url.pathname === "/api/apply-answer-key" && request.method === "POST") {
-        const { images, existingQuestions } = await request.json();
+        const { images } = await request.json();
 
-        const qSummary = Array.isArray(existingQuestions)
-          ? existingQuestions.map(q => `[${q.subSubject}] ${q.qNum}번: ${q.question} / 보기: ${(q.choices || []).map((c, i) => `${i + 1}번) ${c}`).join(" | ")}`).join("\n")
-          : "";
+        const keyPrompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 모의고사 정답표 OCR 전문가입니다.
+첨부된 정답표 이미지가 90도 회전되어 있거나 180도 거꾸로 뒤집혀 있더라도 글자를 정확히 판독하여 모든 과목의 문항 번호와 정답 번호를 추출하세요.
 
-        const keyPrompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 모의고사 정답지·해설지 분석 전문가입니다.
-이 시험은 4개 과목별로 각각 1~20번이 부여되어 있습니다. 첨부된 정답표 또는 해설지 사진에서 과목명(subSubject)과 문항 번호(qNum)별 정답 번호를 빠짐없이 추출하세요.
-
-[매우 중요 - 해설 작성 원칙]
-1. 답지 사진에 적힌 정답 번호(①~④)가 절대적인 정답입니다. AI가 임의로 다른 번호를 정답이라고 판단하지 마세요.
-2. subSubject는 반드시 "원자력이론", "방사선취급기술", "방사선장해방어", "원자력관계법령" 중 하나로 표기하세요.
-3. qNum은 각 과목 내 문항 번호(1~20) 숫자입니다.
-4. answerIndex는 0부터 시작하는 숫자로 변환하세요. (① 또는 1 → 0, ② 또는 2 → 1, ③ 또는 3 → 2, ④ 또는 4 → 3)
-5. explanation 작성(필수):
-   - 사진에 해설이 적혀 있으면 사진 속 해설을 그대로 정리하세요.
-   - 사진에 정답 번호만 적혀 있다면, 아래 [기존 문항 목록]에서 **답지가 지정한 바로 그 answerIndex 번째 보기(${"{answerIndex + 1}"}번 보기)가 정답이 되는 물리학적·법령적 근거**와 나머지 보기가 틀린 이유를 정확히 서술하세요. (기존의 잘못된 해설은 완전히 무시하고 새로 작성하세요.)
-6. 수식·지수·그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
-
-[기존 문항 목록]
-${qSummary}
+[과목명 및 번호 매핑 규칙 - 매우 중요]
+1. 과목명(subSubject) 표준화:
+   - '기초이론', '원자력이론', '원자력이론기초' → 반드시 "원자력이론"
+   - '취급기술', '방사선취급기술' → 반드시 "방사선취급기술"
+   - '장해방어', '방사선장해방어', '방사선장해방어기초' → 반드시 "방사선장해방어"
+   - '법령', '원자력관계법령' → 반드시 "원자력관계법령"
+2. 문항 번호(qNum) 및 원본 번호(rawNum):
+   - 정답표에 21~40번으로 인쇄된 경우(예: 취급기술 21~40번, 기초이론 21~40번), rawNum에는 인쇄된 숫자(21~40)를 적고 qNum에는 20을 뺀 과목 내 번호(1~20)를 적으세요. (예: 21번 → qNum: 1, rawNum: 21)
+   - 정답표에 1~20번으로 인쇄된 경우, qNum과 rawNum 모두 1~20을 적으세요.
+3. answerIndex: 정답 숫자(1~4)에서 1을 뺀 0~3 사이의 정수로 변환하세요. (예: 1 → 0, 2 → 1, 3 → 2, 4 → 3, '3법개정, 4'처럼 복수 표기 시 최종 숫자 4 → 3)
 
 반드시 아래 순수 JSON 형식으로만 응답하세요.
 {
   "answers": [
     {
-      "subSubject": "원자력이론",
+      "subSubject": "원자력관계법령",
       "qNum": 1,
-      "answerIndex": 2,
-      "explanation": "답지 기준 정답(③번)이 옳은 근거 및 나머지 오답 보기 해설"
+      "rawNum": 1,
+      "answerIndex": 0
     }
   ]
 }`;
@@ -260,7 +261,38 @@ ${qSummary}
 
         const rawText = await callGemini(env.GEMINI_API_KEY, {
           contents: [{ parts }],
-          generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+          generationConfig: { temperature: 0.0, maxOutputTokens: 4096, responseMimeType: "application/json" },
+        });
+        return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      if (url.pathname === "/api/explain-mock-batch" && request.method === "POST") {
+        const { subject, questions } = await request.json();
+
+        const listText = (questions || []).map(q =>
+          `[${q.qNum}번] ${q.q}\n보기: ${(q.c || []).map((ch, idx) => `${idx + 1}) ${ch}`).join(" / ")}\n★확정 정답: ${q.ans + 1}번 (${(q.c || [])[q.ans] || ""})`
+        ).join("\n\n");
+
+        const expPrompt = `당신은 방사성동위원소취급자일반면허(RI) 국가시험 전문 강사입니다.
+아래 [${subject}] 과목 문항들에 대해 이미 답지로 확정된 [★확정 정답] 번호가 왜 옳은지, 그리고 나머지 오답 보기는 왜 틀렸는지 핵심 근거를 2~3문장으로 명쾌하게 해설하세요.
+절대 확정 정답 번호를 바꾸지 말고, 해당 정답이 성립하는 물리학적·법령적 이유를 설명하세요.
+수식·지수·그리스 문자는 인라인 LaTeX($...$) 문법을 사용하고 JSON 내부 백슬래시는 이중(\\\\)으로 이스케이프하세요.
+
+${listText}
+
+반드시 아래 순수 JSON 형식으로만 응답하세요.
+{
+  "explanations": [
+    {
+      "qNum": 1,
+      "explanation": "확정 정답 기준 핵심 풀이 및 오답 근거"
+    }
+  ]
+}`;
+
+        const rawText = await callGemini(env.GEMINI_API_KEY, {
+          contents: [{ parts: [{ text: expPrompt }] }],
+          generationConfig: { temperature: 0.15, maxOutputTokens: 8192, responseMimeType: "application/json" },
         });
         return new Response(rawText, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
@@ -293,7 +325,7 @@ ${existingList}
 
         const rawText = await callGemini(env.GEMINI_API_KEY, {
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.35, responseMimeType: "application/json" },
+          generationConfig: { temperature: 0.35, maxOutputTokens: 4096, responseMimeType: "application/json" },
         });
         const newQuestions = JSON.parse(rawText);
 
