@@ -957,12 +957,17 @@
 
           let updatedCount = 0;
           (data.answers || []).forEach(ans => {
-            const targetQ = existingMock.questions.find(q =>
+            let targetQ = existingMock.questions.find(q =>
               Number(q.qNum) === Number(ans.qNum) &&
-              (!ans.subSubject || q.subSubject === ans.subSubject)
+              ans.subSubject && q.subSubject === ans.subSubject
             );
+            if (!targetQ) {
+              const sameNums = existingMock.questions.filter(q => Number(q.qNum) === Number(ans.qNum));
+              if (sameNums.length === 1) targetQ = sameNums[0];
+            }
             if (targetQ && typeof ans.answerIndex === 'number') {
               targetQ.answerIndex = ans.answerIndex;
+              if (ans.subSubject) targetQ.subSubject = ans.subSubject;
               if (ans.explanation && ans.explanation.trim()) {
                 targetQ.explanation = ans.explanation.trim();
               }
